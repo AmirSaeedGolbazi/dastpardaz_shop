@@ -1,6 +1,9 @@
+import logging
 import secrets
 from django.utils import timezone
 from .models import PhoneOTP, normalize_iran_phone
+
+logger = logging.getLogger(__name__)
 
 
 def generate_otp_code(length: int = 6) -> str:
@@ -10,16 +13,23 @@ def generate_otp_code(length: int = 6) -> str:
 
 def send_otp_sms(phone: str, code: str) -> None:
     """
-    فعلاً پنل پیامکی متصل نیست؛ کد تأیید مستقیماً در ترمینال چاپ می‌شود.
-    بعداً می‌توانید منطق ارسال با قاصدک/کاوه‌نگار را همین‌جا جایگزین کنید.
+    Currently no SMS panel is connected; log OTP safely in ASCII so servers
+    with ASCII stdout/stderr encoding (e.g., cPanel/LiteSpeed) never crash.
     """
-    border = '=' * 52
-    print(f"\n{border}", flush=True)
-    print(f"  [OTP SMS - TEST MODE] دست پرداز شاپ", flush=True)
-    print(f"  شماره موبایل: {phone}", flush=True)
-    print(f"  کد تأیید دو مرحله‌ای: {code}", flush=True)
-    print(f"  زمان: {timezone.localtime().strftime('%Y-%m-%d %H:%M:%S')}", flush=True)
-    print(f"{border}\n", flush=True)
+    timestamp = timezone.localtime().strftime('%Y-%m-%d %H:%M:%S')
+    message = (
+        f"\n{'=' * 52}\n"
+        f"  [OTP SMS - TEST MODE] DastPardaz Shop\n"
+        f"  Phone: {phone}\n"
+        f"  Code:  {code}\n"
+        f"  Time:  {timestamp}\n"
+        f"{'=' * 52}\n"
+    )
+    logger.warning("OTP TEST MODE | phone=%s code=%s time=%s", phone, code, timestamp)
+    try:
+        print(message, flush=True)
+    except Exception:
+        pass
 
 
 def create_and_send_otp(raw_phone: str) -> PhoneOTP:
