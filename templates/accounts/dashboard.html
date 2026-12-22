@@ -29,6 +29,11 @@
                 <span class="badge badge-approved">متصل شده</span>
             {% else %}
                 <span class="badge badge-pending">متصل نیست — با /start در بات همین شماره را ارسال کنید</span>
+                {% if telegram_bot_url %}
+                    <a href="{{ telegram_bot_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm" style="margin-right:0.4rem;">
+                        ✈️ ورود به بات تلگرام{% if telegram_bot_username %} (@{{ telegram_bot_username }}){% endif %}
+                    </a>
+                {% endif %}
             {% endif %}
         </p>
     </div>

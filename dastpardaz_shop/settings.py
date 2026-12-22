@@ -150,7 +150,11 @@ CART_SESSION_ID = 'dastpardaz_cart'
 # تنظیمات خارجی (از فایل .env خوانده می‌شود)
 SITE_URL = os.environ.get('SITE_URL', '').strip().rstrip('/')
 TELEGRAM_BOT_TOKEN = os.environ.get('TELEGRAM_BOT_TOKEN', '').strip()
-TELEGRAM_BOT_USERNAME = os.environ.get('TELEGRAM_BOT_USERNAME', 'dastpardaz_shop_bot').strip()
+TELEGRAM_BOT_USERNAME = os.environ.get('TELEGRAM_BOT_USERNAME', 'dast_pardaz_shop_bot').strip().lstrip('@')
+TELEGRAM_BOT_URL = (
+    os.environ.get('TELEGRAM_BOT_URL', '').strip()
+    or (f"https://t.me/{TELEGRAM_BOT_USERNAME}" if TELEGRAM_BOT_USERNAME else '')
+)
 TELEGRAM_BOT_WEBHOOK_SECRET = os.environ.get('TELEGRAM_BOT_WEBHOOK_SECRET', '').strip()
 GEMINI_API_KEY = os.environ.get('GEMINI_API_KEY', '').strip()
 GEMINI_MODEL = os.environ.get('GEMINI_MODEL', 'gemini-1.5-flash').strip()
