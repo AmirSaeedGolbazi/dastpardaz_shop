@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+{% load shop_tags %}
+
+{% block title %}{% if selected_category %}{{ selected_category.name }} — {% endif %}کاتالوگ محصولات | دست پرداز شاپ{% endblock %}
+
+{% block content %}
+<div class="card" style="margin-bottom:1.5rem;">
+    <form method="get" style="display:flex;gap:0.75rem;flex-wrap:wrap;align-items:center;">
+        <input type="text" name="q" value="{{ query }}" class="form-input" style="flex:1;min-width:210px;" placeholder="جستجو در محصولات، جنس، دسته‌بندی...">
+        <select name="sort" class="form-input" style="width:auto;min-width:170px;">
+            <option value="newest" {% if sort == 'newest' %}selected{% endif %}>جدیدترین</option>
+            <option value="price_asc" {% if sort == 'price_asc' %}selected{% endif %}>ارزان‌ترین</option>
+            <option value="price_desc" {% if sort == 'price_desc' %}selected{% endif %}>گران‌ترین</option>
+        </select>
+        <label style="display:inline-flex;align-items:center;gap:0.4rem;font-size:0.9rem;cursor:pointer;">
+            <input type="checkbox" name="in_stock" value="1" {% if in_stock == '1' %}checked{% endif %}>
+            فقط موجود
+        </label>
+        <button type="submit" class="btn btn-primary">اعمال فیلتر</button>
+    </form>
+</div>
+
+<div class="categories-grid" style="margin-bottom:1.5rem;">
+    <a href="{% url 'catalog:product_list' %}" class="category-chip {% if not selected_category %}active{% endif %}">همه دسته‌ها</a>
+    {% for cat in categories %}
+        <a href="{{ cat.get_absolute_url }}" class="category-chip {% if selected_category and selected_category.id == cat.id %}active{% endif %}">
+            <span>{{ cat.icon_emoji|default:"🎨" }}</span>
+            <span>{{ cat.name }}</span>
+            <small style="opacity:0.72;">({{ cat.product_count }})</small>
+        </a>
+    {% endfor %}
+</div>
+
+{% if page_obj.object_list %}
+    <div class="products-grid">
+        {% for product in page_obj %}
+            {% include 'catalog/_product_card.html' with product=product %}
+        {% endfor %}
+    </div>
+
+    {% if page_obj.has_other_pages %}
+    <div style="display:flex;justify-content:center;gap:0.6rem;margin-top:2rem;">
+        {% if page_obj.has_previous %}
+            <a class="btn btn-ghost btn-sm" href="?page={{ page_obj.previous_page_number }}{% if query %}&q={{ query }}{% endif %}{% if sort %}&sort={{ sort }}{% endif %}{% if in_stock %}&in_stock={{ in_stock }}{% endif %}">قبلی</a>
+        {% endif %}
+        <span class="btn btn-hero btn-sm" style="cursor:default;">صفحه {{ page_obj.number }} از {{ page_obj.paginator.num_pages }}</span>
+        {% if page_obj.has_next %}
+            <a class="btn btn-ghost btn-sm" href="?page={{ page_obj.next_page_number }}{% if query %}&q={{ query }}{% endif %}{% if sort %}&sort={{ sort }}{% endif %}{% if in_stock %}&in_stock={{ in_stock }}{% endif %}">بعدی</a>
+        {% endif %}
+    </div>
+    {% endif %}
+{% else %}
+    <div class="card" style="text-align:center;padding:2.5rem;">
+        <p style="font-size:1.1rem;margin-bottom:0.8rem;">محصولی با این فیلتر یافت نشد.</p>
+        <a href="{% url 'orders:custom_order_create' %}" class="btn btn-accent">✨ ثبت سفارش اختصاصی</a>
+    </div>
+{% endif %}
+{% endblock %}

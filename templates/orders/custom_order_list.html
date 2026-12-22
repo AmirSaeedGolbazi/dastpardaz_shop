@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+{% load shop_tags %}
+
+{% block title %}سفارش‌های اختصاصی من | دست پرداز شاپ{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;margin-bottom:1rem;">
+        <h1 style="font-size:1.4rem;">سفارش‌های اختصاصی من</h1>
+        <a href="{% url 'orders:custom_order_create' %}" class="btn btn-accent btn-sm">+ ثبت سفارش اختصاصی جدید</a>
+    </div>
+
+    {% if custom_orders %}
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>کد درخواست</th>
+                    <th>عنوان</th>
+                    <th>وضعیت</th>
+                    <th>قیمت اعلام‌شده</th>
+                    <th>تاریخ</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for co in custom_orders %}
+                <tr>
+                    <td><strong>{{ co.request_code }}</strong></td>
+                    <td>{{ co.title }}</td>
+                    <td><span class="badge badge-{{ co.status }}">{{ co.get_status_display }}</span></td>
+                    <td>{% if co.quoted_price %}{{ co.quoted_price|toman }} تومان{% else %}در انتظار بررسی{% endif %}</td>
+                    <td>{{ co.created_at|date:"Y/m/d" }}</td>
+                    <td><a href="{% url 'orders:custom_order_detail' co.request_code %}" class="btn btn-outline btn-sm">مشاهده</a></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p style="color:var(--text-muted);">هنوز سفارش اختصاصی ثبت نکرده‌اید.</p>
+    {% endif %}
+</div>
+{% endblock %}

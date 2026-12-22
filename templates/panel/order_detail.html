@@ -1,0 +1,60 @@
+{% extends 'panel/base_panel.html' %}
+{% load shop_tags %}
+
+{% block title %}مدیریت سفارش {{ order.order_code }} | پنل دست پرداز شاپ{% endblock %}
+
+{% block panel_content %}
+<div class="card" style="margin-bottom:1.2rem;">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.8rem;margin-bottom:1rem;">
+        <h1 style="font-size:1.35rem;">سفارش {{ order.order_code }}</h1>
+        <span class="badge badge-{{ order.status }}">{{ order.get_status_display }}</span>
+    </div>
+    <div style="font-size:0.92rem;margin-bottom:1rem;color:var(--text-body);">
+        <div><strong>گیرنده:</strong> {{ order.full_name }} — <span dir="ltr">{{ order.phone }}</span></div>
+        <div><strong>آدرس:</strong> {{ order.city }}، {{ order.address }} | کد پستی: <span dir="ltr">{{ order.postal_code }}</span></div>
+        {% if order.customer_note %}<div><strong>یادداشت خریدار:</strong> {{ order.customer_note }}</div>{% endif %}
+    </div>
+
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead><tr><th>محصول</th><th>کارگاه مجری (داخلی)</th><th>قیمت واحد</th><th>تعداد</th><th>جمع</th></tr></thead>
+            <tbody>
+                {% for item in order.items.all %}
+                <tr>
+                    <td>{{ item.product_title }}</td>
+                    <td><span class="badge badge-shipped">{{ item.workshop.name|default:"نامشخص" }}</span></td>
+                    <td>{{ item.unit_price|toman }} تومان</td>
+                    <td>{{ item.quantity }}</td>
+                    <td><strong>{{ item.line_total|toman }} تومان</strong></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div style="margin-top:0.8rem;font-weight:800;color:var(--primary-dark);">جمع کل سفارش: {{ order.grand_total|toman }} تومان</div>
+</div>
+
+<div class="card">
+    <h2 style="font-size:1.15rem;margin-bottom:0.9rem;">به‌روزرسانی وضعیت و ارسال کد رهگیری</h2>
+    <form method="post">
+        {% csrf_token %}
+        {% for field in form %}
+            <div class="form-group">
+                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% for err in field.errors %}<div class="form-error">{{ err }}</div>{% endfor %}
+            </div>
+        {% endfor %}
+        <div class="form-group">
+            <label style="display:inline-flex;align-items:center;gap:0.45rem;cursor:pointer;">
+                <input type="checkbox" name="send_telegram" value="1">
+                ارسال مجدد پیام اطلاع‌رسانی در بات تلگرام خریدار
+            </label>
+        </div>
+        <div style="display:flex;gap:0.75rem;">
+            <button type="submit" class="btn btn-primary">ذخیره و اطلاع‌رسانی</button>
+            <a href="{% url 'panel:order_list' %}" class="btn btn-outline">بازگشت</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

@@ -1,0 +1,32 @@
+{% extends 'panel/base_panel.html' %}
+
+{% block title %}مدیریت دسته‌بندی‌ها | پنل دست پرداز شاپ{% endblock %}
+
+{% block panel_content %}
+<div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.8rem;margin-bottom:1rem;">
+        <h1 style="font-size:1.35rem;">مدیریت دسته‌بندی‌ها</h1>
+        <a href="{% url 'panel:category_create' %}" class="btn btn-primary btn-sm">+ افزودن دسته‌بندی</a>
+    </div>
+
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead><tr><th>آیکون</th><th>نام دسته</th><th>دسته والد</th><th>تعداد محصول</th><th>وضعیت</th><th></th></tr></thead>
+            <tbody>
+                {% for cat in categories %}
+                <tr>
+                    <td>{{ cat.icon_emoji|default:"🎨" }}</td>
+                    <td><strong>{{ cat.name }}</strong></td>
+                    <td>{{ cat.parent.name|default:"—" }}</td>
+                    <td>{{ cat.product_count }}</td>
+                    <td>{% if cat.is_active %}<span class="badge badge-approved">فعال</span>{% else %}<span class="badge badge-rejected">غیرفعال</span>{% endif %}</td>
+                    <td><a href="{% url 'panel:category_edit' cat.pk %}" class="btn btn-outline btn-sm">ویرایش</a></td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6" style="color:var(--text-muted);">دسته‌بندی‌ای ثبت نشده است.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

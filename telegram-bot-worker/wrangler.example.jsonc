@@ -1,0 +1,18 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "dastpardaz-shop-bot-worker",
+	"main": "src/index.js",
+	"compatibility_date": "2026-11-17",
+
+	"vars": {
+		"TELEGRAM_BOT_TOKEN": "PUT_YOUR_TELEGRAM_BOT_TOKEN_HERE",
+		"DJANGO_API_URL_VAR": "https://your-domain.com",
+		"DJANGO_SECRET_VAR": "MUST_MATCH_TELEGRAM_BOT_WEBHOOK_SECRET_IN_ENV",
+		"SHOP_URL": "https://your-domain.com"
+	},
+
+	"observability": {
+		"enabled": true
+	},
+	"upload_source_maps": true
+}

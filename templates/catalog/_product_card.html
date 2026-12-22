@@ -1,0 +1,37 @@
+{% load shop_tags %}
+<article class="product-card">
+    <a href="{{ product.get_absolute_url }}" class="product-thumb">
+        {% if product.main_image %}
+            <img src="{{ product.main_image.url }}" alt="{{ product.title }}">
+        {% else %}
+            <span aria-hidden="true">{{ product.category.icon_emoji|default:"🎨" }}</span>
+        {% endif %}
+        {% if product.has_discount %}
+            <span class="discount-badge">{{ product.discount_percent }}٪ تخفیف</span>
+        {% endif %}
+    </a>
+    <div class="product-body">
+        <span class="product-cat">{{ product.category.name }}</span>
+        <a href="{{ product.get_absolute_url }}" class="product-title">{{ product.title }}</a>
+        {% if product.short_description %}
+            <p style="font-size:0.84rem;color:var(--text-muted);">{{ product.short_description|truncatechars:65 }}</p>
+        {% endif %}
+        <div class="product-price-row">
+            <div>
+                {% if product.has_discount %}
+                    <span class="price-old">{{ product.price|toman }} تومان</span>
+                {% endif %}
+                <span class="price-current">{{ product.final_price|toman }} تومان</span>
+            </div>
+            {% if product.is_in_stock %}
+                <form method="post" action="{% url 'orders:cart_add' product.id %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="quantity" value="1">
+                    <button type="submit" class="btn btn-primary btn-sm">+ سبد</button>
+                </form>
+            {% else %}
+                <span class="badge badge-rejected">ناموجود</span>
+            {% endif %}
+        </div>
+    </div>
+</article>

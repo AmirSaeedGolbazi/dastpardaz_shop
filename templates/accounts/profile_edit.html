@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+
+{% block title %}ویرایش پروفایل | دست پرداز شاپ{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width:580px;margin:1.5rem auto;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.2rem;flex-wrap:wrap;gap:0.5rem;">
+        <h1 style="font-size:1.35rem;">تکمیل و ویرایش اطلاعات پروفایل</h1>
+        <a href="{% url 'accounts:address_list' %}" class="btn btn-outline btn-sm">📍 مدیریت آدرس‌ها</a>
+    </div>
+    <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        {% for field in form %}
+            <div class="form-group">
+                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% for err in field.errors %}<div class="form-error">{{ err }}</div>{% endfor %}
+            </div>
+        {% endfor %}
+        <div style="display:flex;gap:0.6rem;flex-wrap:wrap;">
+            <button type="submit" class="btn btn-primary">ذخیره تغییرات</button>
+            <a href="{% url 'accounts:dashboard' %}" class="btn btn-outline">فعلاً بماند برای بعد</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

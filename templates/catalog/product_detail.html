@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+{% load shop_tags %}
+
+{% block title %}{{ product.title }} | دست پرداز شاپ{% endblock %}
+
+{% block content %}
+<div class="card" style="margin-bottom:2rem;">
+    <div class="detail-grid">
+        <div>
+            <div class="detail-image">
+                {% if product.main_image %}
+                    <img src="{{ product.main_image.url }}" alt="{{ product.title }}">
+                {% else %}
+                    <span>{{ product.category.icon_emoji|default:"🎨" }}</span>
+                {% endif %}
+            </div>
+            {% if product.gallery.all %}
+            <div style="display:flex;gap:0.6rem;margin-top:0.8rem;flex-wrap:wrap;">
+                {% for img in product.gallery.all %}
+                    <img src="{{ img.image.url }}" alt="{{ img.alt_text|default:product.title }}" style="width:74px;height:74px;object-fit:cover;border-radius:10px;border:1px solid var(--border-subtle);">
+                {% endfor %}
+            </div>
+            {% endif %}
+        </div>
+
+        <div>
+            <a href="{{ product.category.get_absolute_url }}" class="badge badge-shipped" style="text-decoration:none;margin-bottom:0.6rem;">
+                {{ product.category.icon_emoji|default:"🎨" }} {{ product.category.name }}
+            </a>
+            <h1 style="font-size:1.65rem;margin-bottom:0.6rem;">{{ product.title }}</h1>
+            {% if product.short_description %}
+                <p style="color:var(--text-body);margin-bottom:1rem;">{{ product.short_description }}</p>
+            {% endif %}
+
+            <div style="background:var(--surface-muted);padding:1rem;border-radius:var(--radius-md);margin-bottom:1.1rem;font-size:0.93rem;">
+                {% if product.material %}<div><strong>جنس / متریال:</strong> {{ product.material }}</div>{% endif %}
+                {% if product.dimensions %}<div><strong>ابعاد:</strong> {{ product.dimensions }}</div>{% endif %}
+                <div><strong>زمان آماده‌سازی:</strong> {{ product.preparation_days }} روز کاری</div>
+                <div><strong>موجودی:</strong> {% if product.is_in_stock %}{{ product.stock }} عدد موجود{% else %}ناموجود{% endif %}</div>
+                <div><strong>عرضه‌کننده:</strong> دست پرداز شاپ</div>
+            </div>
+
+            <div style="margin-bottom:1.2rem;">
+                {% if product.has_discount %}
+                    <span class="price-old" style="font-size:0.95rem;">{{ product.price|toman }} تومان</span>
+                {% endif %}
+                <div style="font-size:1.6rem;font-weight:800;color:var(--primary-dark);">
+                    {{ product.final_price|toman }} <span style="font-size:0.95rem;font-weight:600;">تومان</span>
+                </div>
+            </div>
+
+            {% if product.is_in_stock %}
+                <form method="post" action="{% url 'orders:cart_add' product.id %}" style="display:flex;gap:0.75rem;flex-wrap:wrap;align-items:center;">
+                    {% csrf_token %}
+                    <input type="number" name="quantity" value="1" min="1" max="{{ product.stock }}" class="form-input" style="width:90px;text-align:center;" dir="ltr">
+                    <button type="submit" class="btn btn-primary" style="flex:1;min-width:180px;">🛒 افزودن به سبد خرید</button>
+                </form>
+            {% else %}
+                <span class="badge badge-rejected" style="font-size:0.95rem;padding:0.5rem 1rem;">این محصول در حال حاضر ناموجود است</span>
+            {% endif %}
+
+            {% if product.description %}
+                <div style="margin-top:1.5rem;padding-top:1rem;border-top:1px solid var(--border-subtle);">
+                    <h3 style="font-size:1.05rem;margin-bottom:0.4rem;">توضیحات تکمیلی</h3>
+                    <p style="color:var(--text-body);white-space:pre-line;">{{ product.description }}</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+{% if related_products %}
+<div class="section-header">
+    <h2 class="section-title">محصولات مشابه</h2>
+</div>
+<div class="products-grid">
+    {% for item in related_products %}
+        {% include 'catalog/_product_card.html' with product=item %}
+    {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

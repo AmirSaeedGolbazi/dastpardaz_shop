@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="panel-layout">
+    <aside class="panel-sidebar">
+        <h3>پنل مدیریت دست پرداز شاپ</h3>
+        <span class="panel-role-pill">{{ user.get_role_display }}</span>
+
+        <nav class="panel-nav">
+            <a href="{% url 'panel:dashboard' %}" class="{% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">📊 داشبورد</a>
+            {% if user.is_admin_role or user.can_manage_products %}
+                <a href="{% url 'panel:product_list' %}" class="{% if 'product' in request.resolver_match.url_name %}active{% endif %}">🏺 محصولات</a>
+            {% endif %}
+            {% if user.is_admin_role or user.can_manage_categories %}
+                <a href="{% url 'panel:category_list' %}" class="{% if 'category' in request.resolver_match.url_name %}active{% endif %}">🗂️ دسته‌بندی‌ها</a>
+            {% endif %}
+            {% if user.is_admin_role or user.can_manage_orders %}
+                <a href="{% url 'panel:order_list' %}" class="{% if request.resolver_match.url_name == 'order_list' or request.resolver_match.url_name == 'order_detail' %}active{% endif %}">📦 سفارش‌های فروشگاه</a>
+            {% endif %}
+            {% if user.is_admin_role or user.can_manage_custom_orders %}
+                <a href="{% url 'panel:custom_order_list' %}" class="{% if 'custom_order' in request.resolver_match.url_name %}active{% endif %}">✨ سفارش‌های اختصاصی</a>
+            {% endif %}
+            {% if user.is_admin_role or user.can_manage_workshops %}
+                <a href="{% url 'panel:workshop_list' %}" class="{% if 'workshop' in request.resolver_match.url_name %}active{% endif %}">🏭 کارگاه‌ها</a>
+            {% endif %}
+            {% if user.is_admin_role or user.can_manage_users %}
+                <a href="{% url 'panel:user_list' %}" class="{% if 'user' in request.resolver_match.url_name %}active{% endif %}">👥 کاربران و دسترسی‌ها</a>
+            {% endif %}
+            <a href="{% url 'catalog:home' %}" style="margin-top:0.75rem;border-top:1px solid rgba(255,255,255,0.12);padding-top:0.8rem;">↩️ مشاهده فروشگاه</a>
+        </nav>
+    </aside>
+
+    <section>
+        {% block panel_content %}{% endblock %}
+    </section>
+</div>
+{% endblock %}

@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+{% load shop_tags %}
+
+{% block title %}پرداخت تأیید شد | دست پرداز شاپ{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width:620px;margin:2rem auto;text-align:center;">
+    <div style="width:68px;height:68px;border-radius:50%;background:var(--success-soft);color:#059669;display:flex;align-items:center;justify-content:center;font-size:2rem;margin:0 auto 1rem;">
+        ✓
+    </div>
+    <h1 style="font-size:1.55rem;color:#059669;margin-bottom:0.5rem;">پرداخت با موفقیت انجام شد!</h1>
+    <p style="color:var(--text-muted);font-size:0.95rem;margin-bottom:1.4rem;">
+        سفارش شما ثبت شد و هم‌اکنون در وضعیت <strong>«منتظر تایید»</strong> است. پس از تایید فروشگاه، وارد مرحله ارسال شده و کد رهگیری پستی در حساب کاربری و بات تلگرام برای شما ارسال می‌شود.
+    </p>
+
+    <div style="text-align:right;background:rgba(255,255,255,0.65);border:1px solid var(--border-subtle);border-radius:var(--radius-md);padding:1rem 1.2rem;margin-bottom:1.4rem;line-height:2;font-size:0.94rem;">
+        <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:0.5rem;">
+            <span style="color:var(--text-muted);">کد سفارش:</span>
+            <strong dir="ltr">{{ order.order_code }}</strong>
+        </div>
+        {% if order.payment_ref %}
+        <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:0.5rem;">
+            <span style="color:var(--text-muted);">کد پیگیری پرداخت:</span>
+            <strong dir="ltr">{{ order.payment_ref }}</strong>
+        </div>
+        {% endif %}
+        <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:0.5rem;">
+            <span style="color:var(--text-muted);">مبلغ پرداخت‌شده:</span>
+            <strong>{{ order.grand_total|toman }} تومان</strong>
+        </div>
+        <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:0.5rem;">
+            <span style="color:var(--text-muted);">گیرنده:</span>
+            <span>{{ order.full_name }} ({{ order.phone }})</span>
+        </div>
+        <div style="margin-top:0.35rem;padding-top:0.5rem;border-top:1px solid var(--border-subtle);">
+            <span style="color:var(--text-muted);">آدرس ارسال:</span>
+            <span>{% if order.province %}{{ order.province }}، {% endif %}{{ order.city }} — {{ order.address }} | کد پستی: <span dir="ltr">{{ order.postal_code }}</span></span>
+        </div>
+    </div>
+
+    <div style="display:flex;justify-content:center;gap:0.75rem;flex-wrap:wrap;">
+        <a href="{% url 'orders:order_detail' order.order_code %}" class="btn btn-primary">مشاهده جزئیات سفارش</a>
+        <a href="{% url 'catalog:product_list' %}" class="btn btn-outline">بازگشت به فروشگاه</a>
+    </div>
+</div>
+{% endblock %}

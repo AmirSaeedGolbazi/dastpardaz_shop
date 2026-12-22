@@ -1,0 +1,27 @@
+{% extends 'panel/base_panel.html' %}
+
+{% block title %}{% if is_edit %}ویرایش دسته‌بندی{% else %}افزودن دسته‌بندی{% endif %} | پنل دست پرداز شاپ{% endblock %}
+
+{% block panel_content %}
+<div class="card">
+    <h1 style="font-size:1.35rem;margin-bottom:1.1rem;">{% if is_edit %}ویرایش دسته‌بندی{% else %}افزودن دسته‌بندی جدید{% endif %}</h1>
+    <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        {% for field in form %}
+            <div class="form-group">
+                {% if field.field.widget.input_type == 'checkbox' %}
+                    <label style="display:inline-flex;align-items:center;gap:0.5rem;cursor:pointer;">{{ field }} {{ field.label }}</label>
+                {% else %}
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                {% endif %}
+                {% for err in field.errors %}<div class="form-error">{{ err }}</div>{% endfor %}
+            </div>
+        {% endfor %}
+        <div style="display:flex;gap:0.75rem;">
+            <button type="submit" class="btn btn-primary">ذخیره</button>
+            <a href="{% url 'panel:category_list' %}" class="btn btn-outline">بازگشت</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

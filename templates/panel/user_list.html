@@ -1,0 +1,46 @@
+{% extends 'panel/base_panel.html' %}
+
+{% block title %}کاربران و سطوح دسترسی | پنل دست پرداز شاپ{% endblock %}
+
+{% block panel_content %}
+<div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.8rem;margin-bottom:1rem;">
+        <h1 style="font-size:1.35rem;">مدیریت کاربران و سطوح دسترسی</h1>
+        <a href="{% url 'panel:user_create' %}" class="btn btn-primary btn-sm">+ افزودن کاربر / کارمند</a>
+    </div>
+
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>نام کاربری / موبایل</th>
+                    <th>نام</th>
+                    <th>نقش</th>
+                    <th>دسترسی‌های فعال</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for u in users %}
+                <tr>
+                    <td dir="ltr"><strong>{{ u.username }}</strong></td>
+                    <td>{{ u.get_full_name|default:"—" }}</td>
+                    <td><span class="badge badge-shipped">{{ u.get_role_display }}</span></td>
+                    <td style="font-size:0.8rem;">
+                        {% if u.is_admin_role %}دسترسی کامل{% else %}
+                            {% if u.can_manage_products %}<span class="badge badge-approved">محصولات</span> {% endif %}
+                            {% if u.can_manage_categories %}<span class="badge badge-approved">دسته‌ها</span> {% endif %}
+                            {% if u.can_manage_orders %}<span class="badge badge-approved">سفارش‌ها</span> {% endif %}
+                            {% if u.can_manage_custom_orders %}<span class="badge badge-approved">اختصاصی</span> {% endif %}
+                            {% if u.can_manage_workshops %}<span class="badge badge-approved">کارگاه‌ها</span> {% endif %}
+                            {% if u.can_manage_users %}<span class="badge badge-approved">کاربران</span> {% endif %}
+                        {% endif %}
+                    </td>
+                    <td><a href="{% url 'panel:user_edit' u.pk %}" class="btn btn-outline btn-sm">تنظیم دسترسی</a></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,54 @@
+{% extends 'panel/base_panel.html' %}
+{% load shop_tags %}
+
+{% block title %}بررسی سفارش اختصاصی {{ custom_order.request_code }} | پنل دست پرداز شاپ{% endblock %}
+
+{% block panel_content %}
+<div class="card" style="margin-bottom:1.2rem;">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.8rem;margin-bottom:1rem;">
+        <h1 style="font-size:1.35rem;">{{ custom_order.request_code }} — {{ custom_order.title }}</h1>
+        <span class="badge badge-{{ custom_order.status }}">{{ custom_order.get_status_display }}</span>
+    </div>
+    <div class="detail-grid">
+        <div>
+            {% if custom_order.reference_image %}
+                <img src="{{ custom_order.reference_image.url }}" alt="{{ custom_order.title }}" style="width:100%;border-radius:12px;">
+            {% else %}
+                <div class="detail-image">✨</div>
+            {% endif %}
+        </div>
+        <div style="font-size:0.93rem;">
+            <p><strong>خریدار:</strong> {{ custom_order.buyer.get_full_name|default:custom_order.buyer.phone }} (<span dir="ltr">{{ custom_order.buyer.phone }}</span>)</p>
+            {% if custom_order.ai_detected_category %}<p><strong>🤖 تشخیص هوش مصنوعی:</strong> {{ custom_order.ai_detected_category.name }}</p>{% endif %}
+            {% if custom_order.ai_notes %}<p><strong>یادداشت AI:</strong> {{ custom_order.ai_notes }}</p>{% endif %}
+            {% if custom_order.buyer_budget_max %}<p><strong>بودجه خریدار:</strong> تا {{ custom_order.buyer_budget_max|toman }} تومان</p>{% endif %}
+            {% if custom_order.desired_deadline %}<p><strong>مهلت مدنظر:</strong> {{ custom_order.desired_deadline }}</p>{% endif %}
+            <p style="margin-top:0.5rem;"><strong>توضیحات:</strong><br>{{ custom_order.description }}</p>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <h2 style="font-size:1.15rem;margin-bottom:0.9rem;">تأیید / رد، قیمت‌گذاری و تخصیص داخلی کارگاه</h2>
+    <form method="post">
+        {% csrf_token %}
+        {% for field in form %}
+            <div class="form-group">
+                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% for err in field.errors %}<div class="form-error">{{ err }}</div>{% endfor %}
+            </div>
+        {% endfor %}
+        <div class="form-group">
+            <label style="display:inline-flex;align-items:center;gap:0.45rem;cursor:pointer;">
+                <input type="checkbox" name="send_telegram" value="1">
+                ارسال مجدد اطلاع‌رسانی در بات تلگرام خریدار
+            </label>
+        </div>
+        <div style="display:flex;gap:0.75rem;">
+            <button type="submit" class="btn btn-primary">ذخیره و اطلاع‌رسانی به خریدار</button>
+            <a href="{% url 'panel:custom_order_list' %}" class="btn btn-outline">بازگشت</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

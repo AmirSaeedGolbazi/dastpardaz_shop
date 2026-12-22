@@ -1,0 +1,180 @@
+{% extends 'base.html' %}
+{% load static shop_tags %}
+
+{% block title %}بررسی و پرداخت سفارش | دست پرداز شاپ{% endblock %}
+
+{% block content %}
+<h1 style="font-size:1.5rem;margin-bottom:1rem;">بررسی نهایی و پرداخت سفارش</h1>
+
+{% if profile_incomplete %}
+    <div style="background:rgba(254,243,199,0.55);border:1px solid rgba(217,119,6,0.35);border-radius:var(--radius-md);padding:0.9rem 1.1rem;margin-bottom:1.2rem;font-size:0.92rem;">
+        لطفاً پیش از پرداخت، اطلاعات خریدار (نام، نام خانوادگی، ایمیل) و آدرس ارسال را تکمیل کنید. این اطلاعات برای سفارش‌های بعدی ذخیره می‌شوند.
+    </div>
+{% endif %}
+
+<form method="post" id="checkoutForm">
+    {% csrf_token %}
+    <div class="detail-grid" style="align-items:start;">
+        <div style="display:flex;flex-direction:column;gap:1.2rem;">
+            <!-- بخش ۱: اطلاعات خریدار -->
+            <div class="card">
+                <h2 style="font-size:1.18rem;margin-bottom:0.9rem;">۱. اطلاعات خریدار</h2>
+                <div class="form-grid">
+                    {% for field in profile_form %}
+                        <div class="form-group">
+                            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                            {{ field }}
+                            {% for err in field.errors %}<div class="form-error">{{ err }}</div>{% endfor %}
+                        </div>
+                    {% endfor %}
+                </div>
+                <p style="font-size:0.84rem;color:var(--text-muted);margin-top:0.2rem;">
+                    شماره موبایل حساب: <strong dir="ltr">{{ user.phone }}</strong> (متصل به پیگیری سفارش و بات تلگرام)
+                </p>
+            </div>
+
+            <!-- بخش ۲: انتخاب یا افزودن آدرس ارسال -->
+            <div class="card">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.9rem;flex-wrap:wrap;gap:0.5rem;">
+                    <h2 style="font-size:1.18rem;">۲. انتخاب آدرس ارسال</h2>
+                    <a href="{% url 'accounts:address_list' %}?next={% url 'orders:checkout' %}" style="font-size:0.84rem;color:var(--primary-dark);font-weight:600;">مدیریت همه آدرس‌ها</a>
+                </div>
+
+                {% if addresses %}
+                    <div style="display:flex;flex-direction:column;gap:0.75rem;margin-bottom:1rem;">
+                        {% for addr in addresses %}
+                            <label style="display:flex;gap:0.75rem;align-items:flex-start;border:1px solid var(--border-subtle);border-radius:var(--radius-md);padding:0.85rem 1rem;cursor:pointer;background:rgba(255,255,255,0.6);">
+                                <input type="radio"
+                                       name="selected_address"
+                                       value="{{ addr.id }}"
+                                       {% if selected_mode == 'existing' and selected_address_id == addr.id|stringformat:'s' %}checked{% endif %}
+                                       onchange="setAddressMode('existing')"
+                                       style="margin-top:0.35rem;">
+                                <div style="flex:1;font-size:0.9rem;line-height:1.7;">
+                                    <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">
+                                        <strong>{{ addr.title }}</strong>
+                                        {% if addr.is_default %}
+                                            <span class="badge badge-approved" style="font-size:0.72rem;">پیش‌فرض</span>
+                                        {% endif %}
+                                    </div>
+                                    <div>{{ addr.recipient_name }} — <span dir="ltr">{{ addr.phone }}</span></div>
+                                    <div style="color:var(--text-muted);">{% if addr.province %}{{ addr.province }}، {% endif %}{{ addr.city }} — {{ addr.address }} | کد پستی: <span dir="ltr">{{ addr.postal_code }}</span></div>
+                                </div>
+                            </label>
+                        {% endfor %}
+                    </div>
+
+                    <input type="hidden" name="address_mode" id="addressModeInput" value="{{ selected_mode }}">
+
+                    <div style="margin-bottom:0.8rem;">
+                        <label style="display:inline-flex;align-items:center;gap:0.45rem;cursor:pointer;font-weight:700;color:var(--primary-dark);font-size:0.92rem;">
+                            <input type="radio"
+                                   name="address_toggle"
+                                   {% if selected_mode == 'new' %}checked{% endif %}
+                                   onchange="setAddressMode('new')">
+                            <span>+ افزودن و ارسال به آدرس جدید</span>
+                        </label>
+                    </div>
+                {% else %}
+                    <input type="hidden" name="address_mode" id="addressModeInput" value="new">
+                    <p style="font-size:0.88rem;color:var(--text-muted);margin-bottom:0.9rem;">
+                        هنوز آدرسی ثبت نکرده‌اید. این آدرس در حساب شما ذخیره می‌شود تا در سفارش‌های بعدی دوباره استفاده کنید.
+                    </p>
+                {% endif %}
+
+                <div id="newAddressFields" style="{% if addresses and selected_mode != 'new' %}display:none;{% endif %}padding-top:0.8rem;border-top:1px solid var(--border-subtle);">
+                    <div class="form-grid">
+                        {% for field in address_form %}
+                            {% if field.name == 'address' %}
+                                <div class="form-group" style="grid-column:1 / -1;">
+                                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                                    {{ field }}
+                                    {% for err in field.errors %}<div class="form-error">{{ err }}</div>{% endfor %}
+                                </div>
+                            {% elif field.name == 'is_default' %}
+                                <div class="form-group" style="grid-column:1 / -1;">
+                                    <label style="display:flex;align-items:center;gap:0.5rem;cursor:pointer;">
+                                        {{ field }}
+                                        <span>{{ field.label }}</span>
+                                    </label>
+                                </div>
+                            {% else %}
+                                <div class="form-group">
+                                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                                    {{ field }}
+                                    {% for err in field.errors %}<div class="form-error">{{ err }}</div>{% endfor %}
+                                </div>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div class="form-group" style="margin-top:0.8rem;">
+                    <label for="customer_note">توضیحات سفارش (اختیاری)</label>
+                    <textarea name="customer_note" id="customer_note" class="form-input" rows="2" placeholder="مثلاً ساعت مناسب تحویل">{{ customer_note }}</textarea>
+                </div>
+            </div>
+        </div>
+
+        <!-- ستون چپ: خلاصه سفارش و دکمه پرداخت -->
+        <div class="card" style="position:sticky;top:90px;">
+            <h2 style="font-size:1.2rem;margin-bottom:1rem;">خلاصه سفارش قبل از تسویه</h2>
+            <div style="display:flex;flex-direction:column;gap:0.6rem;">
+                {% for item in cart_items %}
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:0.6rem;padding-bottom:0.6rem;border-bottom:1px solid var(--border-subtle);font-size:0.92rem;">
+                        <div>
+                            <div style="font-weight:700;">{{ item.product.title }}</div>
+                            <div style="font-size:0.8rem;color:var(--text-muted);">{{ item.price|toman }} تومان × {{ item.quantity }}</div>
+                        </div>
+                        <strong>{{ item.total_price|toman }} تومان</strong>
+                    </div>
+                {% endfor %}
+            </div>
+
+            <div style="margin-top:1rem;display:flex;flex-direction:column;gap:0.45rem;font-size:0.94rem;">
+                <div style="display:flex;justify-content:space-between;">
+                    <span>جمع کالاها:</span>
+                    <span>{{ cart_total|toman }} تومان</span>
+                </div>
+                <div style="display:flex;justify-content:space-between;color:var(--text-muted);">
+                    <span>هزینه ارسال:</span>
+                    <span>رایگان</span>
+                </div>
+                <div style="display:flex;justify-content:space-between;margin-top:0.5rem;padding-top:0.75rem;border-top:1px solid var(--border-subtle);font-size:1.15rem;font-weight:800;color:var(--primary-dark);">
+                    <span>مبلغ قابل پرداخت:</span>
+                    <span>{{ cart_total|toman }} تومان</span>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-accent" style="width:100%;margin-top:1.2rem;padding:0.85rem;font-size:1rem;">
+                💳 پرداخت و رفتن به درگاه
+            </button>
+
+            <p style="font-size:0.78rem;color:var(--text-muted);margin-top:0.7rem;text-align:center;">
+                فعلاً درگاه بانکی متصل نیست؛ با زدن دکمه پرداخت، سفارش مستقیماً تأیید می‌شود.
+            </p>
+        </div>
+    </div>
+</form>
+
+<script>
+function setAddressMode(mode) {
+    var modeInput = document.getElementById('addressModeInput');
+    var newBox = document.getElementById('newAddressFields');
+    var newToggle = document.querySelector('input[name="address_toggle"]');
+    var existingRadios = document.querySelectorAll('input[name="selected_address"]');
+    if (modeInput) modeInput.value = mode;
+    if (mode === 'new') {
+        if (newBox) newBox.style.display = 'block';
+        existingRadios.forEach(function (r) { r.checked = false; });
+    } else {
+        if (newBox) newBox.style.display = 'none';
+        if (newToggle) newToggle.checked = false;
+    }
+}
+</script>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'site/js/iran-locations.js' %}"></script>
+{% endblock %}

@@ -1,0 +1,41 @@
+{% extends 'panel/base_panel.html' %}
+{% load shop_tags %}
+
+{% block title %}سفارش‌های اختصاصی | پنل دست پرداز شاپ{% endblock %}
+
+{% block panel_content %}
+<div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.8rem;margin-bottom:1rem;">
+        <h1 style="font-size:1.35rem;">مدیریت سفارش‌های اختصاصی</h1>
+        <form method="get">
+            <select name="status" class="form-input" style="width:auto;" onchange="this.form.submit()">
+                <option value="">همه وضعیت‌ها</option>
+                {% for val, label in status_choices %}
+                    <option value="{{ val }}" {% if status_filter == val %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </form>
+    </div>
+
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead><tr><th>کد</th><th>عنوان</th><th>خریدار</th><th>کارگاه داخلی</th><th>قیمت اعلامی</th><th>وضعیت</th><th></th></tr></thead>
+            <tbody>
+                {% for co in custom_orders %}
+                <tr>
+                    <td><strong>{{ co.request_code }}</strong></td>
+                    <td>{{ co.title }}</td>
+                    <td>{{ co.buyer.get_full_name|default:co.buyer.phone }}</td>
+                    <td>{{ co.assigned_workshop.name|default:"تخصیص نیافته" }}</td>
+                    <td>{% if co.quoted_price %}{{ co.quoted_price|toman }} تومان{% else %}—{% endif %}</td>
+                    <td><span class="badge badge-{{ co.status }}">{{ co.get_status_display }}</span></td>
+                    <td><a href="{% url 'panel:custom_order_detail' co.pk %}" class="btn btn-primary btn-sm">بررسی</a></td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="7" style="color:var(--text-muted);">سفارش اختصاصی یافت نشد.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

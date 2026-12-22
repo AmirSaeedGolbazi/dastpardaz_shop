@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}مدیریت آدرس‌ها | دست پرداز شاپ{% endblock %}
+
+{% block content %}
+<div class="detail-grid">
+    <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:0.5rem;">
+            <h1 style="font-size:1.35rem;">آدرس‌های ذخیره‌شده من</h1>
+            <a href="{% url 'accounts:dashboard' %}" class="btn btn-outline btn-sm">بازگشت به حساب</a>
+        </div>
+
+        {% if addresses %}
+            <div style="display:flex;flex-direction:column;gap:0.9rem;">
+                {% for addr in addresses %}
+                    <div style="border:1px solid {% if addr.is_default %}var(--primary){% else %}var(--border-subtle){% endif %};border-radius:var(--radius-md);padding:1rem;background:{% if addr.is_default %}var(--primary-soft){% else %}transparent{% endif %};">
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.4rem;">
+                            <strong>{{ addr.title }}</strong>
+                            {% if addr.is_default %}
+                                <span class="badge badge-approved">آدرس پیش‌فرض</span>
+                            {% endif %}
+                        </div>
+                        <div style="font-size:0.92rem;line-height:1.8;">
+                            <div><strong>گیرنده:</strong> {{ addr.recipient_name }} | <span dir="ltr">{{ addr.phone }}</span></div>
+                            <div><strong>آدرس:</strong> {% if addr.province %}{{ addr.province }}، {% endif %}{{ addr.city }} — {{ addr.address }}</div>
+                            <div><strong>کد پستی:</strong> <span dir="ltr">{{ addr.postal_code }}</span></div>
+                        </div>
+                        <div style="display:flex;gap:0.6rem;margin-top:0.75rem;flex-wrap:wrap;">
+                            {% if not addr.is_default %}
+                                <form method="post" action="{% url 'accounts:address_set_default' addr.id %}">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-outline btn-sm">تنظیم به‌عنوان پیش‌فرض</button>
+                                </form>
+                            {% endif %}
+                            <form method="post" action="{% url 'accounts:address_delete' addr.id %}" onsubmit="return confirm('این آدرس حذف شود؟');">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-outline btn-sm" style="color:#dc2626;border-color:rgba(220,38,38,0.35);">حذف</button>
+                            </form>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p style="color:var(--text-muted);">هنوز هیچ آدرسی ثبت نکرده‌اید. از فرم کنار صفحه اولین آدرس خود را اضافه کنید.</p>
+        {% endif %}
+    </div>
+
+    <div class="card">
+        <h2 style="font-size:1.2rem;margin-bottom:1rem;">افزودن آدرس جدید</h2>
+        <form method="post">
+            {% csrf_token %}
+            {% for field in form %}
+                <div class="form-group">
+                    {% if field.field.widget.input_type == 'checkbox' %}
+                        <label style="display:flex;align-items:center;gap:0.5rem;cursor:pointer;">
+                            {{ field }}
+                            <span>{{ field.label }}</span>
+                        </label>
+                    {% else %}
+                        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        {{ field }}
+                    {% endif %}
+                    {% for err in field.errors %}<div class="form-error">{{ err }}</div>{% endfor %}
+                </div>
+            {% endfor %}
+            <button type="submit" class="btn btn-primary" style="width:100%;">ذخیره آدرس جدید</button>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'site/js/iran-locations.js' %}"></script>
+{% endblock %}

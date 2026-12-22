@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+{% load shop_tags %}
+
+{% block title %}سبد خرید | دست پرداز شاپ{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h1 style="font-size:1.45rem;margin-bottom:1.2rem;">🛒 سبد خرید شما</h1>
+    {% if cart|length > 0 %}
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>محصول</th>
+                    <th>قیمت واحد</th>
+                    <th>تعداد</th>
+                    <th>جمع</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in cart %}
+                <tr>
+                    <td>
+                        <a href="{{ item.product.get_absolute_url }}" style="font-weight:700;text-decoration:none;">
+                            {{ item.product.title }}
+                        </a>
+                    </td>
+                    <td>{{ item.unit_price|toman }} تومان</td>
+                    <td>
+                        <form method="post" action="{% url 'orders:cart_add' item.product.id %}" style="display:flex;gap:0.4rem;align-items:center;">
+                            {% csrf_token %}
+                            <input type="hidden" name="override" value="1">
+                            <input type="number" name="quantity" value="{{ item.quantity }}" min="1" max="{{ item.product.stock }}" class="form-input" style="width:72px;padding:0.35rem;text-align:center;" dir="ltr">
+                            <button type="submit" class="btn btn-outline btn-sm">بروز</button>
+                        </form>
+                    </td>
+                    <td style="font-weight:700;">{{ item.total_price|toman }} تومان</td>
+                    <td>
+                        <form method="post" action="{% url 'orders:cart_remove' item.product.id %}">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-danger btn-sm">حذف</button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div style="margin-top:1.5rem;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;">
+        <div style="font-size:1.25rem;font-weight:800;color:var(--primary-dark);">
+            جمع کل: {{ cart.get_total_price|toman }} تومان
+        </div>
+        <div style="display:flex;gap:0.75rem;flex-wrap:wrap;">
+            <a href="{% url 'catalog:product_list' %}" class="btn btn-outline">ادامه خرید</a>
+            <a href="{% url 'orders:checkout' %}" class="btn btn-accent">تکمیل خرید و ثبت سفارش ←</a>
+        </div>
+    </div>
+    {% else %}
+    <div style="text-align:center;padding:2rem;">
+        <p style="margin-bottom:1rem;color:var(--text-muted);">سبد خرید شما در حال حاضر خالی است.</p>
+        <a href="{% url 'catalog:product_list' %}" class="btn btn-primary">مشاهده کاتالوگ محصولات</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

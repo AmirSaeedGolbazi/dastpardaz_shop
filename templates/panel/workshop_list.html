@@ -1,0 +1,35 @@
+{% extends 'panel/base_panel.html' %}
+
+{% block title %}مدیریت کارگاه‌ها | پنل دست پرداز شاپ{% endblock %}
+
+{% block panel_content %}
+<div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.8rem;margin-bottom:1rem;">
+        <div>
+            <h1 style="font-size:1.35rem;">کارگاه‌های ثبت‌شده (داخلی)</h1>
+            <p style="font-size:0.85rem;color:var(--text-muted);">نام کارگاه‌ها فقط در این پنل دیده می‌شود و سمت خریدار کاملاً مخفی است.</p>
+        </div>
+        <a href="{% url 'panel:workshop_create' %}" class="btn btn-primary btn-sm">+ ثبت کارگاه جدید</a>
+    </div>
+
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead><tr><th>نام کارگاه</th><th>مسئول</th><th>شماره ورود</th><th>تخصص</th><th>شهر</th><th>تعداد محصول</th></tr></thead>
+            <tbody>
+                {% for w in workshops %}
+                <tr>
+                    <td><strong>{{ w.name }}</strong></td>
+                    <td>{{ w.user.get_full_name|default:w.user.username }}</td>
+                    <td dir="ltr">{{ w.user.phone }}</td>
+                    <td>{{ w.specialty|default:"—" }}</td>
+                    <td>{{ w.city|default:"—" }}</td>
+                    <td>{{ w.product_count }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6" style="color:var(--text-muted);">هنوز کارگاهی ثبت نشده است.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

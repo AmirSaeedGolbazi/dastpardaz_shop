@@ -1,0 +1,48 @@
+{% extends 'panel/base_panel.html' %}
+{% load shop_tags %}
+
+{% block title %}مدیریت محصولات | پنل دست پرداز شاپ{% endblock %}
+
+{% block panel_content %}
+<div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.8rem;margin-bottom:1rem;">
+        <h1 style="font-size:1.35rem;">مدیریت محصولات</h1>
+        <a href="{% url 'panel:product_create' %}" class="btn btn-primary btn-sm">+ افزودن محصول جدید</a>
+    </div>
+
+    {% if products %}
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>نام محصول</th>
+                    <th>دسته‌بندی</th>
+                    {% if user.is_admin_role or user.can_manage_workshops %}<th>کارگاه (داخلی)</th>{% endif %}
+                    <th>قیمت</th>
+                    <th>موجودی</th>
+                    <th>وضعیت</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in products %}
+                <tr>
+                    <td><strong>{{ p.title }}</strong></td>
+                    <td>{{ p.category.name }}</td>
+                    {% if user.is_admin_role or user.can_manage_workshops %}<td>{{ p.workshop.name|default:"—" }}</td>{% endif %}
+                    <td>{{ p.final_price|toman }} تومان</td>
+                    <td>{{ p.stock }}</td>
+                    <td>
+                        {% if p.is_active %}<span class="badge badge-approved">فعال</span>{% else %}<span class="badge badge-rejected">غیرفعال</span>{% endif %}
+                    </td>
+                    <td><a href="{% url 'panel:product_edit' p.pk %}" class="btn btn-outline btn-sm">ویرایش</a></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p style="color:var(--text-muted);">محصولی ثبت نشده است.</p>
+    {% endif %}
+</div>
+{% endblock %}

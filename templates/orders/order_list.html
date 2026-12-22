@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% load shop_tags %}
+
+{% block title %}سفارش‌های من | دست پرداز شاپ{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h1 style="font-size:1.4rem;margin-bottom:1rem;">سفارش‌های فروشگاهی من</h1>
+    {% if orders %}
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>کد سفارش</th>
+                    <th>مبلغ کل</th>
+                    <th>وضعیت</th>
+                    <th>کد رهگیری پستی</th>
+                    <th>تاریخ</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for order in orders %}
+                <tr>
+                    <td><strong>{{ order.order_code }}</strong></td>
+                    <td>{{ order.grand_total|toman }} تومان</td>
+                    <td><span class="badge badge-{{ order.status }}">{{ order.get_status_display }}</span></td>
+                    <td dir="ltr">{{ order.tracking_code|default:"—" }}</td>
+                    <td>{{ order.created_at|date:"Y/m/d" }}</td>
+                    <td><a href="{% url 'orders:order_detail' order.order_code %}" class="btn btn-outline btn-sm">جزئیات</a></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p style="color:var(--text-muted);">هنوز سفارشی ثبت نکرده‌اید.</p>
+    {% endif %}
+</div>
+{% endblock %}

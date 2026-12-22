@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+
+{% block title %}تأیید شماره موبایل | دست پرداز شاپ{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width:460px;margin:2rem auto;">
+    <h1 style="font-size:1.45rem;margin-bottom:0.45rem;">کد تأیید پیامکی</h1>
+    <p style="color:var(--text-muted);font-size:0.92rem;margin-bottom:1rem;">
+        کد ۶ رقمی ارسال‌شده به شماره <strong dir="ltr">{{ phone }}</strong> را وارد کنید.
+    </p>
+
+    <div style="background:var(--primary-soft);border-radius:var(--radius-md);padding:0.75rem 0.9rem;font-size:0.84rem;margin-bottom:1.2rem;">
+        💡 فعلاً پنل پیامکی متصل نیست؛ کد دو مرحله‌ای در <strong>ترمینال سرور</strong> چاپ شده است.
+    </div>
+
+    <form method="post">
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+            <div class="form-error" style="margin-bottom:0.8rem;">{{ form.non_field_errors }}</div>
+        {% endif %}
+        {% for field in form %}
+            <div class="form-group">
+                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% for err in field.errors %}<div class="form-error">{{ err }}</div>{% endfor %}
+            </div>
+        {% endfor %}
+        <button type="submit" class="btn btn-primary" style="width:100%;">تأیید و ورود</button>
+    </form>
+
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:1rem;font-size:0.86rem;">
+        <a href="{% url 'accounts:login' %}" style="color:var(--text-muted);">تغییر شماره موبایل</a>
+        <form method="post" action="{% url 'accounts:resend_otp' %}" style="display:inline;">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-outline btn-sm">ارسال مجدد کد</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

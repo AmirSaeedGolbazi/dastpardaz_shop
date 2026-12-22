@@ -1,0 +1,83 @@
+{% extends 'base.html' %}
+{% load shop_tags %}
+
+{% block title %}حساب کاربری | دست پرداز شاپ{% endblock %}
+
+{% block content %}
+{% if profile_incomplete %}
+<div class="card" style="margin-bottom:1.2rem;border:1px solid rgba(217,119,6,0.35);background:rgba(254,243,199,0.35);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;">
+    <div>
+        <strong style="font-size:1.02rem;">تکمیل اطلاعات حساب کاربری (اختیاری)</strong>
+        <p style="color:var(--text-muted);font-size:0.88rem;margin-top:0.25rem;">
+            می‌توانید همین الان نام، ایمیل و آدرس‌هایتان را ثبت کنید یا بدون تکمیل ادامه دهید و موقع پرداخت اولین سفارش آن‌ها را وارد کنید.
+        </p>
+    </div>
+    <div style="display:flex;gap:0.6rem;flex-wrap:wrap;">
+        <a href="{% url 'accounts:profile_edit' %}" class="btn btn-primary btn-sm">تکمیل اطلاعات</a>
+        <a href="{% url 'accounts:address_list' %}" class="btn btn-outline btn-sm">افزودن آدرس</a>
+    </div>
+</div>
+{% endif %}
+
+<div class="card" style="margin-bottom:1.5rem;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;">
+    <div>
+        <h1 style="font-size:1.4rem;">سلام، {{ user.get_full_name|default:user.phone }} 👋</h1>
+        <p style="color:var(--text-muted);font-size:0.92rem;">
+            شماره موبایل: <strong dir="ltr">{{ user.phone }}</strong> |
+            بات تلگرام:
+            {% if tg_account and tg_account.is_active %}
+                <span class="badge badge-approved">متصل شده</span>
+            {% else %}
+                <span class="badge badge-pending">متصل نیست — با /start در بات همین شماره را ارسال کنید</span>
+            {% endif %}
+        </p>
+    </div>
+    <div style="display:flex;gap:0.6rem;flex-wrap:wrap;">
+        <a href="{% url 'accounts:profile_edit' %}" class="btn btn-outline btn-sm">ویرایش پروفایل</a>
+        <a href="{% url 'accounts:address_list' %}" class="btn btn-outline btn-sm">📍 آدرس‌های من ({{ addresses.count }})</a>
+        <a href="{% url 'orders:custom_order_create' %}" class="btn btn-accent btn-sm">✨ سفارش اختصاصی جدید</a>
+    </div>
+</div>
+
+<div class="form-grid">
+    <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+            <h2 style="font-size:1.12rem;">سفارش‌های فروشگاه</h2>
+            <a href="{% url 'orders:order_list' %}" style="font-size:0.86rem;color:var(--primary-dark);">مشاهده همه</a>
+        </div>
+        {% if recent_orders %}
+            {% for order in recent_orders %}
+                <div style="display:flex;justify-content:space-between;align-items:center;padding:0.65rem 0;border-bottom:1px solid var(--border-subtle);">
+                    <div>
+                        <a href="{% url 'orders:order_detail' order.order_code %}" style="font-weight:700;text-decoration:none;">{{ order.order_code }}</a>
+                        <div style="font-size:0.82rem;color:var(--text-muted);">{{ order.grand_total|toman }} تومان</div>
+                    </div>
+                    <span class="badge badge-{{ order.status }}">{{ order.get_status_display }}</span>
+                </div>
+            {% endfor %}
+        {% else %}
+            <p style="color:var(--text-muted);">هنوز سفارشی ثبت نکرده‌اید.</p>
+        {% endif %}
+    </div>
+
+    <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+            <h2 style="font-size:1.12rem;">سفارش‌های اختصاصی من</h2>
+            <a href="{% url 'orders:custom_order_list' %}" style="font-size:0.86rem;color:var(--primary-dark);">مشاهده همه</a>
+        </div>
+        {% if recent_custom_orders %}
+            {% for co in recent_custom_orders %}
+                <div style="display:flex;justify-content:space-between;align-items:center;padding:0.65rem 0;border-bottom:1px solid var(--border-subtle);">
+                    <div>
+                        <a href="{% url 'orders:custom_order_detail' co.request_code %}" style="font-weight:700;text-decoration:none;">{{ co.title }}</a>
+                        <div style="font-size:0.82rem;color:var(--text-muted);">{{ co.request_code }}</div>
+                    </div>
+                    <span class="badge badge-{{ co.status }}">{{ co.get_status_display }}</span>
+                </div>
+            {% endfor %}
+        {% else %}
+            <p style="color:var(--text-muted);">هنوز سفارش اختصاصی ثبت نکرده‌اید.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

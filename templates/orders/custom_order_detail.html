@@ -1,0 +1,141 @@
+{% extends 'base.html' %}
+{% load shop_tags %}
+
+{% block title %}سفارش اختصاصی {{ custom_order.request_code }} | دست پرداز شاپ{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;margin-bottom:1.2rem;">
+        <div>
+            <h1 style="font-size:1.45rem;">{{ custom_order.title }}</h1>
+            <p style="color:var(--text-muted);font-size:0.9rem;">کد درخواست: <strong>{{ custom_order.request_code }}</strong></p>
+        </div>
+        <span class="badge badge-{{ custom_order.status }}" style="font-size:0.95rem;padding:0.4rem 1rem;">
+            {{ custom_order.get_status_display }}
+        </span>
+    </div>
+
+    {% if custom_order.status == 'cancelled' %}
+        <div style="background:rgba(254,226,226,0.55);border:1px solid rgba(220,38,38,0.3);border-radius:var(--radius-md);padding:1rem;margin-bottom:1.2rem;">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.6rem;">
+                <strong style="color:#b91c1c;">این سفارش اختصاصی لغو شده است.</strong>
+                <a href="{% url 'orders:custom_order_cancelled' custom_order.request_code %}" class="btn btn-outline btn-sm">مشاهده صفحه لغو و بازگشت وجه</a>
+            </div>
+            {% if custom_order.refund_sheba_display %}
+                <p style="font-size:0.9rem;margin-top:0.5rem;">
+                    <strong>شماره شبا بازگشت وجه:</strong> <span dir="ltr">{{ custom_order.refund_sheba_display }}</span> — ({{ custom_order.get_refund_status_display }})
+                </p>
+            {% endif %}
+        </div>
+    {% endif %}
+
+    {% if custom_order.quoted_price or custom_order.admin_response or custom_order.tracking_code %}
+        <div style="background:var(--surface-muted);border:1px solid var(--border-strong);border-radius:var(--radius-md);padding:1.1rem;margin-bottom:1.2rem;">
+            <h3 style="font-size:1.02rem;margin-bottom:0.55rem;">پاسخ دست پرداز شاپ و پرداخت دو مرحله‌ای</h3>
+            {% if custom_order.quoted_price %}
+                <p><strong>قیمت نهایی اعلام‌شده:</strong> <span style="color:var(--primary-dark);font-weight:800;">{{ custom_order.quoted_price|toman }} تومان</span></p>
+            {% endif %}
+            {% if custom_order.estimated_days %}
+                <p><strong>زمان ساخت تخمینی:</strong> {{ custom_order.estimated_days }} روز</p>
+            {% endif %}
+            {% if custom_order.tracking_code %}
+                <p><strong>🚚 کد رهگیری پستی:</strong> <span dir="ltr" style="font-weight:800;">{{ custom_order.tracking_code }}</span></p>
+            {% endif %}
+            {% if custom_order.admin_response %}
+                <p style="margin-top:0.5rem;">{{ custom_order.admin_response }}</p>
+            {% endif %}
+
+            {% if custom_order.quoted_price and custom_order.status != 'rejected' and custom_order.status != 'cancelled' %}
+                <div class="form-grid" style="margin-top:1rem;">
+                    <div style="border:1px solid var(--border-subtle);border-radius:var(--radius-md);padding:0.9rem;background:rgba(255,255,255,0.7);">
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;margin-bottom:0.4rem;">
+                            <strong>مرحله ۱: بیعانه ۳۳٪ (پس از تایید)</strong>
+                            {% if custom_order.deposit_paid %}
+                                <span class="badge badge-approved">پرداخت شده</span>
+                            {% else %}
+                                <span class="badge badge-pending">پرداخت نشده</span>
+                            {% endif %}
+                        </div>
+                        <p style="font-size:1.05rem;font-weight:800;color:var(--primary-dark);">{{ custom_order.deposit_amount|toman }} تومان</p>
+                        {% if custom_order.deposit_paid %}
+                            <p style="font-size:0.8rem;color:var(--text-muted);margin-top:0.3rem;">کد پیگیری: <span dir="ltr">{{ custom_order.deposit_payment_ref }}</span></p>
+                        {% elif custom_order.can_pay_deposit %}
+                            <form method="post" action="{% url 'orders:custom_order_pay_deposit' custom_order.request_code %}" style="margin-top:0.65rem;">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-accent btn-sm" style="width:100%;">💳 پرداخت ۳۳٪ بیعانه</button>
+                            </form>
+                        {% endif %}
+                    </div>
+
+                    <div style="border:1px solid var(--border-subtle);border-radius:var(--radius-md);padding:0.9rem;background:rgba(255,255,255,0.7);">
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;margin-bottom:0.4rem;">
+                            <strong>مرحله ۲: تسویه ۶۷٪ (بعد از ساخت، قبل از ارسال)</strong>
+                            {% if custom_order.final_paid %}
+                                <span class="badge badge-approved">پرداخت شده</span>
+                            {% else %}
+                                <span class="badge badge-pending">در انتظار</span>
+                            {% endif %}
+                        </div>
+                        <p style="font-size:1.05rem;font-weight:800;color:var(--primary-dark);">{{ custom_order.final_amount|toman }} تومان</p>
+                        {% if custom_order.final_paid %}
+                            <p style="font-size:0.8rem;color:var(--text-muted);margin-top:0.3rem;">کد پیگیری: <span dir="ltr">{{ custom_order.final_payment_ref }}</span></p>
+                        {% elif custom_order.can_pay_final %}
+                            <form method="post" action="{% url 'orders:custom_order_pay_final' custom_order.request_code %}" style="margin-top:0.65rem;">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-primary btn-sm" style="width:100%;">💳 پرداخت ۶۷٪ باقی‌مانده قبل ارسال</button>
+                            </form>
+                        {% else %}
+                            <p style="font-size:0.8rem;color:var(--text-muted);margin-top:0.3rem;">پس از پرداخت بیعانه و شروع/اتمام ساخت فعال می‌شود.</p>
+                        {% endif %}
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    {% endif %}
+
+    <div class="detail-grid">
+        <div>
+            {% if custom_order.reference_image %}
+                <img src="{{ custom_order.reference_image.url }}" alt="{{ custom_order.title }}" style="width:100%;border-radius:var(--radius-md);border:1px solid var(--border-subtle);">
+            {% else %}
+                <div class="detail-image">✨</div>
+            {% endif %}
+        </div>
+        <div>
+            {% if custom_order.ai_detected_category %}
+                <p style="margin-bottom:0.5rem;"><strong>🤖 دسته تشخیص داده‌شده توسط هوش مصنوعی:</strong> {{ custom_order.ai_detected_category.name }}</p>
+            {% endif %}
+            {% if custom_order.ai_notes %}
+                <div style="background:var(--primary-soft);padding:0.85rem;border-radius:var(--radius-sm);margin-bottom:0.8rem;font-size:0.9rem;">
+                    <strong>تحلیل اولیه هوش مصنوعی:</strong> {{ custom_order.ai_notes }}
+                </div>
+            {% endif %}
+            <p><strong>توضیحات شما:</strong></p>
+            <p style="white-space:pre-line;color:var(--text-body);margin-bottom:0.8rem;">{{ custom_order.description }}</p>
+            {% if custom_order.buyer_budget_max %}
+                <p><strong>بودجه مدنظر:</strong> تا {{ custom_order.buyer_budget_max|toman }} تومان</p>
+            {% endif %}
+            {% if custom_order.desired_deadline %}
+                <p><strong>زمان تحویل مدنظر:</strong> {{ custom_order.desired_deadline }}</p>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if custom_order.can_buyer_cancel %}
+        <div style="margin-top:1.3rem;padding-top:1rem;border-top:1px solid var(--border-subtle);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.8rem;">
+            <p style="font-size:0.86rem;color:var(--text-muted);">
+                تا قبل از <strong>شروع ساخت</strong> می‌توانید این سفارش اختصاصی را لغو کنید.
+            </p>
+            <a href="{% url 'orders:custom_order_cancel' custom_order.request_code %}" class="btn btn-outline btn-sm" style="color:#dc2626;border-color:rgba(220,38,38,0.4);">
+                لغو سفارش اختصاصی
+            </a>
+        </div>
+    {% elif custom_order.status == 'in_progress' or custom_order.status == 'ready_to_ship' or custom_order.status == 'shipped' or custom_order.status == 'delivered' %}
+        <div style="margin-top:1.3rem;padding-top:1rem;border-top:1px solid var(--border-subtle);">
+            <p style="font-size:0.86rem;color:var(--text-muted);">
+                🔒 با ورود سفارش به مرحله «شروع ساخت» دیگر امکان لغو توسط خریدار وجود ندارد.
+            </p>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

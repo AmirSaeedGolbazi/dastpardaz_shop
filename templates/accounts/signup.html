@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+
+{% block title %}ثبت‌نام خریدار | دست پرداز شاپ{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width:520px;margin:2rem auto;">
+    <h1 style="font-size:1.45rem;margin-bottom:0.4rem;">ثبت‌نام در دست پرداز شاپ</h1>
+    <p style="color:var(--text-muted);font-size:0.92rem;margin-bottom:1.3rem;">با شماره موبایل خود ثبت‌نام کنید تا بتوانید سفارش‌ها را در سایت و بات تلگرام پیگیری کنید.</p>
+
+    <form method="post">
+        {% csrf_token %}
+        <div class="form-grid">
+            {% for field in form %}
+                <div class="form-group">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% for err in field.errors %}<div class="form-error">{{ err }}</div>{% endfor %}
+                </div>
+            {% endfor %}
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">ایجاد حساب خریدار</button>
+    </form>
+
+    <p style="margin-top:1rem;font-size:0.9rem;text-align:center;">
+        قبلاً ثبت‌نام کرده‌اید؟
+        <a href="{% url 'accounts:login' %}" style="color:var(--primary-dark);font-weight:700;">ورود</a>
+    </p>
+</div>
+{% endblock %}

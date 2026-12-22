@@ -1,0 +1,84 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}دست پرداز شاپ — فروشگاه صنایع دستی{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'site/css/style.css' %}">
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+    <div class="bg-animated"></div>
+
+    <nav class="navbar-glass" aria-label="ناوبری اصلی">
+        <div class="nav-container">
+            <a href="{% url 'catalog:home' %}" class="nav-brand">
+                <span class="brand-icon" aria-hidden="true">🎨</span>
+                <span>دست پرداز شاپ</span>
+            </a>
+
+            <button type="button" class="nav-toggle" onclick="toggleMenu()" aria-label="باز و بسته کردن منو">
+                <span></span><span></span><span></span>
+            </button>
+
+            <div class="nav-menu" id="navMenu">
+                <a href="{% url 'catalog:home' %}">خانه</a>
+                <a href="{% url 'catalog:product_list' %}">کاتالوگ محصولات</a>
+                <a href="{% url 'orders:custom_order_create' %}">✨ سفارش اختصاصی AI</a>
+                <a href="{% url 'orders:cart' %}">
+                    🛒 سبد خرید
+                    {% if cart_count > 0 %}
+                        <span class="cart-badge">{{ cart_count }}</span>
+                    {% endif %}
+                </a>
+
+                {% if user.is_authenticated %}
+                    {% if user.has_panel_access %}
+                        <a href="{% url 'panel:dashboard' %}" class="btn-nav-primary">پنل مدیریت</a>
+                    {% else %}
+                        <a href="{% url 'accounts:dashboard' %}">حساب من</a>
+                    {% endif %}
+                    <form method="post" action="{% url 'accounts:logout' %}" style="display:inline;">
+                        {% csrf_token %}
+                        <button type="submit" class="nav-link-btn">خروج</button>
+                    </form>
+                {% else %}
+                    <a href="{% url 'accounts:login' %}" class="btn-nav-primary">ورود / ثبت‌نام</a>
+                {% endif %}
+            </div>
+        </div>
+    </nav>
+
+    {% if messages %}
+    <div class="messages-wrapper" role="status" aria-live="polite">
+        {% for message in messages %}
+            <div class="message {{ message.tags }}">
+                <span>{{ message }}</span>
+                <button type="button" onclick="this.parentElement.remove()" aria-label="بستن">×</button>
+            </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <main class="main-content">
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="footer-glass">
+        <div class="footer-content">
+            <div>
+                <strong>🎨 دست پرداز شاپ</strong>
+                <p>فروشگاه تخصصی صنایع دستی و ثبت سفارش اختصاصی با هوش مصنوعی</p>
+            </div>
+            <div>
+                <p>© {% now "Y" %} دست پرداز شاپ — تمام حقوق محفوظ است</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="{% static 'site/js/main.js' %}"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

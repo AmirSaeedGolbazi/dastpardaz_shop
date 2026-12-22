@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+
+{% block title %}ثبت سفارش اختصاصی با هوش مصنوعی | دست پرداز شاپ{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width:740px;margin:0 auto;">
+    <h1 style="font-size:1.5rem;margin-bottom:0.35rem;">✨ ثبت سفارش اختصاصی با کمک هوش مصنوعی</h1>
+    <p style="color:var(--text-muted);font-size:0.94rem;margin-bottom:1.4rem;">
+        تصویر اثر مورد نظرتان را آپلود کنید. هوش مصنوعی دسته‌بندی و ویژگی‌های آن را بررسی می‌کند و تیم دست پرداز شاپ نتیجه تأیید یا رد همراه با قیمت نهایی و زمان ساخت را در سایت و بات تلگرام اعلام می‌کند.
+    </p>
+
+    <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        {% for field in form %}
+            <div class="form-group">
+                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {% if field.name == 'reference_image' %}
+                    <input type="file" name="reference_image" id="{{ field.id_for_label }}" accept="image/*" class="form-input" data-preview="customOrderPreview">
+                    <img id="customOrderPreview" alt="پیش‌نمایش" style="display:none;max-width:260px;border-radius:12px;margin-top:0.75rem;border:1px solid var(--border-subtle);">
+                {% else %}
+                    {{ field }}
+                {% endif %}
+                {% for err in field.errors %}<div class="form-error">{{ err }}</div>{% endfor %}
+            </div>
+        {% endfor %}
+        <button type="submit" class="btn btn-accent" style="width:100%;">🤖 ثبت و تحلیل سفارش اختصاصی</button>
+    </form>
+</div>
+{% endblock %}

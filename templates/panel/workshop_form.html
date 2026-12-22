@@ -1,0 +1,26 @@
+{% extends 'panel/base_panel.html' %}
+
+{% block title %}ثبت کارگاه جدید | پنل دست پرداز شاپ{% endblock %}
+
+{% block panel_content %}
+<div class="card">
+    <h1 style="font-size:1.35rem;margin-bottom:0.4rem;">ثبت کارگاه جدید توسط ادمین</h1>
+    <p style="color:var(--text-muted);font-size:0.88rem;margin-bottom:1.1rem;">برای این کارگاه حساب کاربری با نقش «کارگاه» و دسترسی پیش‌فرض افزودن محصول و دسته‌بندی ایجاد می‌شود.</p>
+    <form method="post">
+        {% csrf_token %}
+        <div class="form-grid">
+            {% for field in form %}
+                <div class="form-group">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% for err in field.errors %}<div class="form-error">{{ err }}</div>{% endfor %}
+                </div>
+            {% endfor %}
+        </div>
+        <div style="display:flex;gap:0.75rem;">
+            <button type="submit" class="btn btn-primary">ایجاد کارگاه و دسترسی پنل</button>
+            <a href="{% url 'panel:workshop_list' %}" class="btn btn-outline">بازگشت</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

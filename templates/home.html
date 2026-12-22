@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+{% load shop_tags %}
+
+{% block title %}دست پرداز شاپ — فروشگاه صنایع دستی{% endblock %}
+
+{% block content %}
+<section class="hero">
+    <h1 class="hero-title">
+        زیباییِ دست‌ساخته‌های ایرانی در<br>
+        <span class="gradient-text">دست پرداز شاپ</span>
+    </h1>
+    <p class="hero-subtitle">
+        از کاتالوگ منتخب صنایع دستی خرید کنید، یا عکس اثر دلخواهتان را آپلود کنید تا با کمک هوش مصنوعی، سفارش اختصاصی شما بررسی و ساخته شود.
+    </p>
+    <div class="hero-actions">
+        <a href="{% url 'catalog:product_list' %}" class="btn btn-hero">🛍️ مشاهده کاتالوگ محصولات</a>
+        <a href="{% url 'orders:custom_order_create' %}" class="btn btn-ghost">✨ ثبت سفارش اختصاصی با هوش مصنوعی</a>
+    </div>
+</section>
+
+{% if categories %}
+<div class="section-header">
+    <h2 class="section-title">دسته‌بندی‌ها</h2>
+    <a href="{% url 'catalog:product_list' %}" class="btn btn-ghost btn-sm">همه محصولات</a>
+</div>
+<div class="categories-grid">
+    {% for cat in categories %}
+        <a href="{{ cat.get_absolute_url }}" class="category-chip">
+            <span>{{ cat.icon_emoji|default:"🎨" }}</span>
+            <span>{{ cat.name }}</span>
+        </a>
+    {% endfor %}
+</div>
+{% endif %}
+
+{% if featured_products %}
+<div class="section-header">
+    <h2 class="section-title">محصولات ویژه</h2>
+    <a href="{% url 'catalog:product_list' %}" class="btn btn-ghost btn-sm">مشاهده همه</a>
+</div>
+<div class="products-grid">
+    {% for product in featured_products %}
+        {% include 'catalog/_product_card.html' with product=product %}
+    {% endfor %}
+</div>
+{% endif %}
+
+<div class="section-header">
+    <h2 class="section-title">جدیدترین آثار</h2>
+    <a href="{% url 'catalog:product_list' %}" class="btn btn-ghost btn-sm">رفتن به فروشگاه</a>
+</div>
+{% if latest_products %}
+<div class="products-grid">
+    {% for product in latest_products %}
+        {% include 'catalog/_product_card.html' with product=product %}
+    {% endfor %}
+</div>
+{% else %}
+<div class="card" style="text-align:center;">
+    <p>هنوز محصولی در فروشگاه ثبت نشده است. از پنل مدیریت می‌توانید محصولات جدید اضافه کنید.</p>
+</div>
+{% endif %}
+
+<section class="ai-banner">
+    <div>
+        <h2 style="font-size:1.45rem;margin-bottom:0.4rem;">مدل خاصی مد نظرتان است؟</h2>
+        <p style="opacity:0.92;max-width:620px;">
+            عکس نمونه را آپلود کنید تا هوش مصنوعی دسته‌بندی را تشخیص دهد و تیم دست پرداز شاپ پس از بررسی، قیمت و زمان ساخت را به شما و در بات تلگرام اعلام کند.
+        </p>
+    </div>
+    <a href="{% url 'orders:custom_order_create' %}" class="btn btn-accent">🤖 ثبت سفارش اختصاصی</a>
+</section>
+{% endblock %}

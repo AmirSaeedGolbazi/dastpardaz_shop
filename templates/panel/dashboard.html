@@ -1,0 +1,98 @@
+{% extends 'panel/base_panel.html' %}
+{% load shop_tags %}
+
+{% block title %}داشبورد مدیریت | دست پرداز شاپ{% endblock %}
+
+{% block panel_content %}
+<div class="card" style="margin-bottom:1.3rem;">
+    <h1 style="font-size:1.45rem;">خوش آمدید، {{ user.get_full_name|default:user.username }}</h1>
+    <p style="color:var(--text-muted);font-size:0.92rem;">
+        سطح دسترسی: <strong>{{ user.get_role_display }}</strong>
+        {% if workshop %} — کارگاه: <strong>{{ workshop.name }}</strong> (نام کارگاه به خریداران نمایش داده نمی‌شود){% endif %}
+    </p>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-value">{{ stats.products_count }}</div>
+        <div class="stat-label">محصولات</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-value">{{ stats.categories_count }}</div>
+        <div class="stat-label">دسته‌بندی‌ها</div>
+    </div>
+    {% if stats.orders_pending is not None %}
+    <div class="stat-card">
+        <div class="stat-value">{{ stats.orders_pending }}</div>
+        <div class="stat-label">سفارش در انتظار بررسی</div>
+    </div>
+    {% endif %}
+    {% if stats.custom_pending is not None %}
+    <div class="stat-card">
+        <div class="stat-value">{{ stats.custom_pending }}</div>
+        <div class="stat-label">سفارش اختصاصی جدید</div>
+    </div>
+    {% endif %}
+    {% if stats.workshops_count is not None %}
+    <div class="stat-card">
+        <div class="stat-value">{{ stats.workshops_count }}</div>
+        <div class="stat-label">کارگاه‌های فعال</div>
+    </div>
+    {% endif %}
+    {% if stats.users_count is not None %}
+    <div class="stat-card">
+        <div class="stat-value">{{ stats.users_count }}</div>
+        <div class="stat-label">کل کاربران</div>
+    </div>
+    {% endif %}
+</div>
+
+{% if recent_orders %}
+<div class="card" style="margin-bottom:1.3rem;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.8rem;">
+        <h2 style="font-size:1.12rem;">آخرین سفارش‌های فروشگاه</h2>
+        <a href="{% url 'panel:order_list' %}" class="btn btn-outline btn-sm">مدیریت همه</a>
+    </div>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead><tr><th>کد سفارش</th><th>خریدار</th><th>مبلغ</th><th>وضعیت</th><th></th></tr></thead>
+            <tbody>
+                {% for o in recent_orders %}
+                <tr>
+                    <td><strong>{{ o.order_code }}</strong></td>
+                    <td>{{ o.full_name }}</td>
+                    <td>{{ o.grand_total|toman }} تومان</td>
+                    <td><span class="badge badge-{{ o.status }}">{{ o.get_status_display }}</span></td>
+                    <td><a href="{% url 'panel:order_detail' o.pk %}" class="btn btn-primary btn-sm">بررسی</a></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+
+{% if recent_custom %}
+<div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.8rem;">
+        <h2 style="font-size:1.12rem;">آخرین سفارش‌های اختصاصی</h2>
+        <a href="{% url 'panel:custom_order_list' %}" class="btn btn-outline btn-sm">مدیریت همه</a>
+    </div>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead><tr><th>کد</th><th>عنوان</th><th>وضعیت</th><th></th></tr></thead>
+            <tbody>
+                {% for co in recent_custom %}
+                <tr>
+                    <td><strong>{{ co.request_code }}</strong></td>
+                    <td>{{ co.title }}</td>
+                    <td><span class="badge badge-{{ co.status }}">{{ co.get_status_display }}</span></td>
+                    <td><a href="{% url 'panel:custom_order_detail' co.pk %}" class="btn btn-primary btn-sm">بررسی</a></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
