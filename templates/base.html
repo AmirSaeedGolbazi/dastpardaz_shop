@@ -5,6 +5,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}دست پرداز شاپ — فروشگاه صنایع دستی{% endblock %}</title>
+    <link rel="icon" type="image/x-icon" href="{% static 'site/img/favicon.ico' %}">
+    <link rel="icon" type="image/png" sizes="32x32" href="{% static 'site/img/favicon-32x32.png' %}">
+    <link rel="icon" type="image/png" sizes="16x16" href="{% static 'site/img/favicon-16x16.png' %}">
+    <link rel="apple-touch-icon" sizes="180x180" href="{% static 'site/img/apple-touch-icon.png' %}">
+    <meta property="og:image" content="{% static 'site/img/logo.png' %}">
     <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet">
     <link rel="stylesheet" href="{% static 'site/css/style.css' %}">
     {% block extra_head %}{% endblock %}
@@ -15,7 +20,7 @@
     <nav class="navbar-glass" aria-label="ناوبری اصلی">
         <div class="nav-container">
             <a href="{% url 'catalog:home' %}" class="nav-brand">
-                <span class="brand-icon" aria-hidden="true">🎨</span>
+                <img src="{% static 'site/img/logo.png' %}" alt="دست پرداز شاپ" style="width:36px;height:36px;border-radius:10px;object-fit:cover;box-shadow:0 2px 8px rgba(0,0,0,0.08);">
                 <span>دست پرداز شاپ</span>
             </a>
 
@@ -69,7 +74,10 @@
     <footer class="footer-glass">
         <div class="footer-content">
             <div>
-                <strong>🎨 دست پرداز شاپ</strong>
+                <div style="display:flex;align-items:center;gap:0.6rem;margin-bottom:0.35rem;">
+                    <img src="{% static 'site/img/logo.png' %}" alt="دست پرداز شاپ" style="width:32px;height:32px;border-radius:8px;object-fit:cover;">
+                    <strong>دست پرداز شاپ</strong>
+                </div>
                 <p>فروشگاه تخصصی صنایع دستی و ثبت سفارش اختصاصی با هوش مصنوعی</p>
             </div>
             <div>
