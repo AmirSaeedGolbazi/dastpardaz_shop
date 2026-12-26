@@ -35,6 +35,11 @@
             {% endfor %}
             <button type="submit" class="btn btn-primary" style="width:100%;">ذخیره شماره موبایل</button>
         </form>
+        <div style="margin-top:0.9rem;padding-top:0.9rem;border-top:1px solid var(--border-subtle);text-align:center;">
+            <a href="{% url 'accounts:profile_edit' %}#passwordSection" class="btn btn-outline btn-sm" style="width:100%;">
+                {% if user.has_usable_password %}🔑 تغییر رمز عبور حساب کاربری{% else %}🔑 تعیین رمز عبور حساب کاربری{% endif %}
+            </a>
+        </div>
     </div>
 
     <div class="card">

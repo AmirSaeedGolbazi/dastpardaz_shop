@@ -1,10 +1,10 @@
 from django.contrib import messages
-from django.contrib.auth import login, logout
+from django.contrib.auth import login, logout, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
-from .forms import AddressForm, LoginForm, OTPVerifyForm, PhoneRequestForm, ProfileForm
+from .forms import AddressForm, LoginForm, OTPVerifyForm, PhoneRequestForm, ProfileForm, UserPasswordForm
 from .models import Address, PhoneOTP, User, normalize_iran_phone
 from .otp_service import create_and_send_otp
 
@@ -15,27 +15,50 @@ def _safe_next_url(request, raw_url):
     return None
 
 
+def _post_login_redirect(user, next_url=None):
+    if next_url:
+        return redirect(next_url)
+    if user.has_panel_access:
+        return redirect('panel:dashboard')
+    return redirect('accounts:dashboard')
+
+
 def phone_auth_view(request):
-    """ورود / ثبت‌نام یکپارچه فقط با شماره موبایل و کد تأیید پیامکی."""
+    """ورود / ثبت‌نام با شماره موبایل و کد تأیید یا ورود مستقیم با موبایل و رمز عبور."""
     if request.user.is_authenticated:
         if request.user.has_panel_access:
             return redirect('panel:dashboard')
         return redirect('catalog:home')
 
     next_url = _safe_next_url(request, request.GET.get('next') or request.POST.get('next'))
-    form = PhoneRequestForm(request.POST or None)
-    if request.method == 'POST' and form.is_valid():
-        phone = form.cleaned_data['phone']
-        create_and_send_otp(phone)
-        request.session['otp_phone'] = phone
-        if next_url:
-            request.session['otp_next'] = next_url
-        else:
-            request.session.pop('otp_next', None)
-        messages.info(request, f'کد تأیید برای شماره {phone} ارسال شد (در حالت تست در ترمینال چاپ شده است).')
-        return redirect('accounts:verify_otp')
+    auth_mode = request.POST.get('auth_mode', 'otp') if request.method == 'POST' else None
 
-    return render(request, 'accounts/login.html', {'form': form, 'next_url': next_url})
+    form = PhoneRequestForm(request.POST if auth_mode == 'otp' else None)
+    password_form = LoginForm(request, data=request.POST if auth_mode == 'password' else None)
+
+    if request.method == 'POST' and auth_mode == 'password':
+        if password_form.is_valid():
+            user = password_form.get_user()
+            login(request, user)
+            messages.success(request, 'خوش آمدید!')
+            return _post_login_redirect(user, next_url)
+    elif request.method == 'POST':
+        if form.is_valid():
+            phone = form.cleaned_data['phone']
+            create_and_send_otp(phone)
+            request.session['otp_phone'] = phone
+            if next_url:
+                request.session['otp_next'] = next_url
+            else:
+                request.session.pop('otp_next', None)
+            messages.info(request, f'کد تأیید برای شماره {phone} ارسال شد (در حالت تست در ترمینال چاپ شده است).')
+            return redirect('accounts:verify_otp')
+
+    return render(request, 'accounts/login.html', {
+        'form': form,
+        'password_form': password_form,
+        'next_url': next_url,
+    })
 
 
 def verify_otp_view(request):
@@ -116,23 +139,19 @@ def resend_otp_view(request):
 
 
 def password_login_view(request):
-    """ورود با نام کاربری و رمز عبور (ویژه مدیر، کارگاه و کارمندان فروش)."""
+    """ورود مستقیم با شماره موبایل (یا نام کاربری) و رمز عبور."""
     if request.user.is_authenticated:
         if request.user.has_panel_access:
             return redirect('panel:dashboard')
         return redirect('catalog:home')
+    next_url = _safe_next_url(request, request.GET.get('next') or request.POST.get('next'))
     form = LoginForm(request, data=request.POST or None)
     if request.method == 'POST' and form.is_valid():
         user = form.get_user()
         login(request, user)
         messages.success(request, 'خوش آمدید!')
-        next_url = _safe_next_url(request, request.GET.get('next'))
-        if next_url:
-            return redirect(next_url)
-        if user.has_panel_access:
-            return redirect('panel:dashboard')
-        return redirect('accounts:dashboard')
-    return render(request, 'accounts/password_login.html', {'form': form})
+        return _post_login_redirect(user, next_url)
+    return render(request, 'accounts/password_login.html', {'form': form, 'next_url': next_url})
 
 
 def signup_view(request):
@@ -172,15 +191,45 @@ def dashboard_view(request):
 
 @login_required
 def profile_edit_view(request):
-    form = ProfileForm(request.POST or None, request.FILES or None, instance=request.user)
-    if request.method == 'POST' and form.is_valid():
-        form.save()
-        messages.success(request, 'اطلاعات پروفایل به‌روزرسانی شد.')
-        next_url = _safe_next_url(request, request.GET.get('next'))
-        if next_url:
-            return redirect(next_url)
-        return redirect('accounts:dashboard')
-    return render(request, 'accounts/profile_edit.html', {'form': form})
+    next_url = _safe_next_url(request, request.GET.get('next') or request.POST.get('next'))
+    form_type = request.POST.get('form_type', 'profile') if request.method == 'POST' else None
+
+    form = ProfileForm(
+        request.POST if form_type == 'profile' else None,
+        request.FILES if form_type == 'profile' else None,
+        instance=request.user,
+    )
+    password_form = UserPasswordForm(
+        request.user,
+        request.POST if form_type == 'password' else None,
+    )
+
+    if request.method == 'POST' and form_type == 'password':
+        if password_form.is_valid():
+            had_password = request.user.has_usable_password()
+            password_form.save()
+            update_session_auth_hash(request, request.user)
+            messages.success(
+                request,
+                'رمز عبور شما با موفقیت تغییر یافت.' if had_password else 'رمز عبور شما ثبت شد! از این پس می‌توانید با شماره موبایل و رمز عبور هم وارد شوید.',
+            )
+            if next_url:
+                return redirect(next_url)
+            return redirect('accounts:profile_edit')
+    elif request.method == 'POST':
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'اطلاعات پروفایل به‌روزرسانی شد.')
+            if next_url:
+                return redirect(next_url)
+            return redirect('accounts:dashboard')
+
+    return render(request, 'accounts/profile_edit.html', {
+        'form': form,
+        'password_form': password_form,
+        'has_usable_password': request.user.has_usable_password(),
+        'next_url': next_url,
+    })
 
 
 @login_required

@@ -39,6 +39,9 @@
     </div>
     <div style="display:flex;gap:0.6rem;flex-wrap:wrap;">
         <a href="{% url 'accounts:profile_edit' %}" class="btn btn-outline btn-sm">ویرایش پروفایل</a>
+        <a href="{% url 'accounts:profile_edit' %}#passwordSection" class="btn btn-outline btn-sm">
+            {% if user.has_usable_password %}🔑 تغییر رمز عبور{% else %}🔑 تعیین رمز عبور{% endif %}
+        </a>
         <a href="{% url 'accounts:address_list' %}" class="btn btn-outline btn-sm">📍 آدرس‌های من ({{ addresses.count }})</a>
         <a href="{% url 'orders:custom_order_create' %}" class="btn btn-accent btn-sm">✨ سفارش اختصاصی جدید</a>
     </div>
