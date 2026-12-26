@@ -124,7 +124,8 @@
                     <div style="display:flex;justify-content:space-between;align-items:center;gap:0.6rem;padding-bottom:0.6rem;border-bottom:1px solid var(--border-subtle);font-size:0.92rem;">
                         <div>
                             <div style="font-weight:700;">{{ item.product.title }}</div>
-                            <div style="font-size:0.8rem;color:var(--text-muted);">{{ item.price|toman }} تومان × {{ item.quantity }}</div>
+                            {% if item.variant_title %}<div style="font-size:0.78rem;color:var(--primary-dark);">{{ item.variant_title }}</div>{% endif %}
+                            <div style="font-size:0.8rem;color:var(--text-muted);">{{ item.unit_price|toman }} تومان × {{ item.quantity }}</div>
                         </div>
                         <strong>{{ item.total_price|toman }} تومان</strong>
                     </div>

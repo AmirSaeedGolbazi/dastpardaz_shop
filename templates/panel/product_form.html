@@ -445,12 +445,97 @@
         color: var(--text-muted);
     }
 
+    /* انتخاب حالت ساده / چندتنوعی */
+    .dp-mode-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.85rem;
+        margin-bottom: 1.1rem;
+    }
+
+    .dp-mode-card {
+        border: 2px solid var(--border-subtle);
+        border-radius: var(--radius-md);
+        padding: 0.9rem 1rem;
+        cursor: pointer;
+        background: #fff;
+        transition: all var(--transition);
+    }
+
+    .dp-mode-card:hover {
+        border-color: var(--primary);
+    }
+
+    .dp-mode-card.active {
+        border-color: var(--primary);
+        background: rgba(79, 70, 229, 0.06);
+        box-shadow: 0 6px 18px rgba(79, 70, 229, 0.14);
+    }
+
+    .dp-var-row {
+        background: #fff;
+        border: 1px solid var(--border-subtle);
+        border-radius: var(--radius-md);
+        padding: 0.95rem;
+        margin-bottom: 0.75rem;
+        box-shadow: var(--shadow-sm);
+    }
+
+    .dp-var-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.65rem;
+    }
+
+    .dp-var-grid-price {
+        display: grid;
+        grid-template-columns: 1.2fr 1.2fr 0.8fr auto;
+        gap: 0.65rem;
+        align-items: end;
+        margin-top: 0.65rem;
+    }
+
+    .dp-cat-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+        margin-top: 0.35rem;
+    }
+
+    .dp-cat-chips label {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        padding: 0.35rem 0.75rem;
+        border-radius: var(--radius-pill);
+        border: 1px solid var(--border-subtle);
+        background: #fff;
+        font-size: 0.82rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all var(--transition);
+    }
+
+    .dp-cat-chips label:hover {
+        border-color: var(--primary);
+    }
+
+    .dp-cat-chips ul {
+        list-style: none;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+    }
+
     @media (max-width: 820px) {
         .dp-wz-steps,
         .dp-wz-grid,
         .dp-wz-grid-3,
         .dp-preview-grid,
-        .dp-summary-list {
+        .dp-summary-list,
+        .dp-mode-grid,
+        .dp-var-grid,
+        .dp-var-grid-price {
             grid-template-columns: 1fr;
         }
         .dp-wz-card {
@@ -558,6 +643,14 @@
                     {% endif %}
 
                     <div class="form-group dp-wz-full">
+                        <label>{{ form.extra_categories.label }}</label>
+                        <div class="dp-cat-chips">
+                            {{ form.extra_categories }}
+                        </div>
+                        {% for err in form.extra_categories.errors %}<div class="form-error">{{ err }}</div>{% endfor %}
+                    </div>
+
+                    <div class="form-group dp-wz-full">
                         <div style="display:flex;justify-content:space-between;align-items:center;">
                             <label for="{{ form.short_description.id_for_label }}">{{ form.short_description.label }}</label>
                             <small id="shortDescCount" style="color:var(--text-muted);font-size:0.75rem;">0 / 300</small>
@@ -622,32 +715,111 @@
                 </div>
             </div>
 
-            <!-- ============ قدم ۲: قیمت، تخفیف، موجودی و جزئیات ============ -->
+            <!-- ============ قدم ۲: قیمت، تنوع‌ها، موجودی و جزئیات ============ -->
             <div class="dp-wz-pane" data-pane="2">
-                <h2 class="dp-wz-section-title">💰 قیمت‌گذاری و موجودی</h2>
-                <div class="dp-wz-grid-3">
-                    <div class="form-group">
-                        <label for="{{ form.price.id_for_label }}">{{ form.price.label }} <span style="color:var(--danger);">*</span></label>
-                        {{ form.price }}
-                        <small id="priceFormatted" style="color:var(--primary-dark);font-weight:700;font-size:0.78rem;display:block;margin-top:3px;"></small>
-                        {% for err in form.price.errors %}<div class="form-error">{{ err }}</div>{% endfor %}
-                    </div>
+                <h2 class="dp-wz-section-title">💰 نوع فروش، قیمت‌گذاری و موجودی</h2>
 
-                    <div class="form-group">
-                        <label for="{{ form.discount_price.id_for_label }}">{{ form.discount_price.label }}</label>
-                        {{ form.discount_price }}
-                        <small id="discountFormatted" style="color:var(--success);font-weight:700;font-size:0.78rem;display:block;margin-top:3px;"></small>
-                        {% for err in form.discount_price.errors %}<div class="form-error">{{ err }}</div>{% endfor %}
+                <input type="hidden" name="pricing_mode" id="pricingModeInput" value="{% if existing_variants %}variants{% else %}simple{% endif %}">
+                <div class="dp-mode-grid">
+                    <div class="dp-mode-card {% if not existing_variants %}active{% endif %}" onclick="setPricingMode('simple', this)">
+                        <strong style="display:block;font-size:0.95rem;">📦 محصول ساده (تک‌مدل)</strong>
+                        <small style="color:var(--text-muted);">یک قیمت و یک موجودی برای کل محصول</small>
                     </div>
-
-                    <div class="form-group">
-                        <label for="{{ form.stock.id_for_label }}">{{ form.stock.label }}</label>
-                        {{ form.stock }}
-                        {% for err in form.stock.errors %}<div class="form-error">{{ err }}</div>{% endfor %}
+                    <div class="dp-mode-card {% if existing_variants %}active{% endif %}" onclick="setPricingMode('variants', this)">
+                        <strong style="display:block;font-size:0.95rem;">🎨 چند رنگ / سایز / ویژگی دلخواه</strong>
+                        <small style="color:var(--text-muted);">برای هر رنگ، سایز یا مدل قیمت و موجودی مجزا تعریف کنید</small>
                     </div>
                 </div>
 
-                <div class="dp-price-insight" id="priceInsight" style="display:none;"></div>
+                <!-- حالت ساده -->
+                <div id="simplePricingBox" {% if existing_variants %}style="display:none;"{% endif %}>
+                    <div class="dp-wz-grid-3">
+                        <div class="form-group">
+                            <label for="{{ form.price.id_for_label }}">{{ form.price.label }} <span style="color:var(--danger);">*</span></label>
+                            {{ form.price }}
+                            <small id="priceFormatted" style="color:var(--primary-dark);font-weight:700;font-size:0.78rem;display:block;margin-top:3px;"></small>
+                            {% for err in form.price.errors %}<div class="form-error">{{ err }}</div>{% endfor %}
+                        </div>
+
+                        <div class="form-group">
+                            <label for="{{ form.discount_price.id_for_label }}">{{ form.discount_price.label }}</label>
+                            {{ form.discount_price }}
+                            <small id="discountFormatted" style="color:var(--success);font-weight:700;font-size:0.78rem;display:block;margin-top:3px;"></small>
+                            {% for err in form.discount_price.errors %}<div class="form-error">{{ err }}</div>{% endfor %}
+                        </div>
+
+                        <div class="form-group">
+                            <label for="{{ form.stock.id_for_label }}">{{ form.stock.label }}</label>
+                            {{ form.stock }}
+                            {% for err in form.stock.errors %}<div class="form-error">{{ err }}</div>{% endfor %}
+                        </div>
+                    </div>
+                    <div class="dp-price-insight" id="priceInsight" style="display:none;"></div>
+                </div>
+
+                <!-- حالت چندتنوعی (رنگ، سایز و هر ویژگی دلخواه) -->
+                <div id="variantsPricingBox" {% if not existing_variants %}style="display:none;"{% endif %}>
+                    <p style="font-size:0.84rem;color:var(--text-muted);margin-bottom:0.8rem;">
+                        برای هر تنوع می‌توانید از لیست <strong>رنگ</strong> یا <strong>سایز</strong> انتخاب کنید یا رنگ/سایز جدید تایپ کنید و در «ویژگی دلخواه» هر مشخصه دیگری (جنس، طرح، نوع دوخت، بسته و …) را بنویسید. قیمت و موجودی پایه محصول به‌صورت خودکار از روی تنوع‌ها محاسبه می‌شود.
+                    </p>
+
+                    <div id="variantRowsContainer">
+                        {% for v in existing_variants %}
+                            <div class="dp-var-row">
+                                <input type="hidden" name="var_id" value="{{ v.id }}">
+                                <div class="dp-var-grid">
+                                    <div>
+                                        <label style="font-size:0.78rem;font-weight:700;">رنگ</label>
+                                        <select name="var_color" class="form-input" style="padding:0.45rem;">
+                                            <option value="">بدون رنگ</option>
+                                            {% for col in colors %}
+                                                <option value="{{ col.id }}" {% if v.color_id == col.id %}selected{% endif %}>{{ col.name }}</option>
+                                            {% endfor %}
+                                        </select>
+                                        <div style="display:flex;gap:4px;margin-top:4px;">
+                                            <input type="text" name="var_new_color_name" class="form-input" style="padding:0.3rem 0.45rem;font-size:0.78rem;" placeholder="یا نام رنگ جدید">
+                                            <input type="color" name="var_new_color_hex" value="#4f46e5" style="width:36px;height:30px;border:1px solid var(--border-subtle);border-radius:6px;padding:1px;">
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label style="font-size:0.78rem;font-weight:700;">سایز / ابعاد</label>
+                                        <select name="var_size" class="form-input" style="padding:0.45rem;">
+                                            <option value="">بدون سایز</option>
+                                            {% for sz in sizes %}
+                                                <option value="{{ sz.id }}" {% if v.size_id == sz.id %}selected{% endif %}>{{ sz.name }}</option>
+                                            {% endfor %}
+                                        </select>
+                                        <input type="text" name="var_new_size_name" class="form-input" style="padding:0.3rem 0.45rem;font-size:0.78rem;margin-top:4px;" placeholder="یا نام سایز جدید">
+                                    </div>
+                                    <div>
+                                        <label style="font-size:0.78rem;font-weight:700;">ویژگی / عنوان دلخواه</label>
+                                        <input type="text" name="var_label" class="form-input" style="padding:0.45rem;" value="{{ v.label }}" placeholder="مثلاً: چرم طبیعی / طرح سنتی">
+                                        <input type="text" name="var_sku" class="form-input" dir="ltr" style="padding:0.3rem 0.45rem;font-size:0.78rem;margin-top:4px;" value="{{ v.sku }}" placeholder="SKU تنوع (اختیاری)">
+                                    </div>
+                                </div>
+                                <div class="dp-var-grid-price">
+                                    <div>
+                                        <label style="font-size:0.78rem;font-weight:700;">قیمت (تومان) *</label>
+                                        <input type="number" name="var_price" class="form-input" dir="ltr" min="0" value="{{ v.price }}" style="padding:0.45rem;">
+                                    </div>
+                                    <div>
+                                        <label style="font-size:0.78rem;font-weight:700;">قیمت با تخفیف (اختیاری)</label>
+                                        <input type="number" name="var_discount" class="form-input" dir="ltr" min="0" value="{{ v.discount_price|default:'' }}" style="padding:0.45rem;">
+                                    </div>
+                                    <div>
+                                        <label style="font-size:0.78rem;font-weight:700;">موجودی مجزا *</label>
+                                        <input type="number" name="var_stock" class="form-input" dir="ltr" min="0" value="{{ v.stock }}" style="padding:0.45rem;">
+                                    </div>
+                                    <button type="button" class="btn btn-danger btn-sm" onclick="this.closest('.dp-var-row').remove(); updatePreview();">حذف</button>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+
+                    <button type="button" class="btn btn-outline btn-sm" onclick="addVariantRow()" style="border-style:dashed;width:100%;padding:0.65rem;">
+                        ➕ افزودن تنوع جدید (رنگ / سایز / ویژگی دلخواه)
+                    </button>
+                </div>
 
                 <h2 class="dp-wz-section-title" style="margin-top:1.35rem;">🛠️ مشخصات ساخت و ارسال</h2>
                 <div class="dp-wz-grid-3">
@@ -751,6 +923,53 @@
         </div>
     </form>
 </div>
+
+<template id="dpVariantRowTpl">
+    <div class="dp-var-row">
+        <input type="hidden" name="var_id" value="">
+        <div class="dp-var-grid">
+            <div>
+                <label style="font-size:0.78rem;font-weight:700;">رنگ</label>
+                <select name="var_color" class="form-input" style="padding:0.45rem;">
+                    <option value="">بدون رنگ</option>
+                    {% for col in colors %}<option value="{{ col.id }}">{{ col.name }}</option>{% endfor %}
+                </select>
+                <div style="display:flex;gap:4px;margin-top:4px;">
+                    <input type="text" name="var_new_color_name" class="form-input" style="padding:0.3rem 0.45rem;font-size:0.78rem;" placeholder="یا نام رنگ جدید">
+                    <input type="color" name="var_new_color_hex" value="#4f46e5" style="width:36px;height:30px;border:1px solid var(--border-subtle);border-radius:6px;padding:1px;">
+                </div>
+            </div>
+            <div>
+                <label style="font-size:0.78rem;font-weight:700;">سایز / ابعاد</label>
+                <select name="var_size" class="form-input" style="padding:0.45rem;">
+                    <option value="">بدون سایز</option>
+                    {% for sz in sizes %}<option value="{{ sz.id }}">{{ sz.name }}</option>{% endfor %}
+                </select>
+                <input type="text" name="var_new_size_name" class="form-input" style="padding:0.3rem 0.45rem;font-size:0.78rem;margin-top:4px;" placeholder="یا نام سایز جدید">
+            </div>
+            <div>
+                <label style="font-size:0.78rem;font-weight:700;">ویژگی / عنوان دلخواه</label>
+                <input type="text" name="var_label" class="form-input" style="padding:0.45rem;" placeholder="مثلاً: چرم طبیعی / طرح سنتی">
+                <input type="text" name="var_sku" class="form-input" dir="ltr" style="padding:0.3rem 0.45rem;font-size:0.78rem;margin-top:4px;" placeholder="SKU تنوع (اختیاری)">
+            </div>
+        </div>
+        <div class="dp-var-grid-price">
+            <div>
+                <label style="font-size:0.78rem;font-weight:700;">قیمت (تومان) *</label>
+                <input type="number" name="var_price" class="form-input" dir="ltr" min="0" value="0" style="padding:0.45rem;">
+            </div>
+            <div>
+                <label style="font-size:0.78rem;font-weight:700;">قیمت با تخفیف (اختیاری)</label>
+                <input type="number" name="var_discount" class="form-input" dir="ltr" min="0" placeholder="اختیاری" style="padding:0.45rem;">
+            </div>
+            <div>
+                <label style="font-size:0.78rem;font-weight:700;">موجودی مجزا *</label>
+                <input type="number" name="var_stock" class="form-input" dir="ltr" min="0" value="5" style="padding:0.45rem;">
+            </div>
+            <button type="button" class="btn btn-danger btn-sm" onclick="this.closest('.dp-var-row').remove(); updatePreview();">حذف</button>
+        </div>
+    </div>
+</template>
 {% endblock %}
 
 {% block extra_js %}
@@ -808,17 +1027,26 @@
             }
         }
         if (step > 2) {
-            const p = parseInt(priceInput.value || '0', 10);
-            const d = discountInput.value ? parseInt(discountInput.value, 10) : null;
-            if (isNaN(p) || p < 0) {
-                showAlert('لطفاً قیمت معتبر وارد کنید.');
-                priceInput.focus();
-                return;
-            }
-            if (d !== null && d >= p) {
-                showAlert('قیمت با تخفیف باید کمتر از قیمت اصلی محصول باشد.');
-                discountInput.focus();
-                return;
+            const mode = document.getElementById('pricingModeInput').value;
+            if (mode === 'variants') {
+                const rows = document.querySelectorAll('#variantRowsContainer .dp-var-row');
+                if (rows.length === 0) {
+                    showAlert('لطفاً حداقل یک تنوع (رنگ، سایز یا ویژگی دلخواه) اضافه کنید.');
+                    return;
+                }
+            } else {
+                const p = parseInt(priceInput.value || '0', 10);
+                const d = discountInput.value ? parseInt(discountInput.value, 10) : null;
+                if (isNaN(p) || p < 0) {
+                    showAlert('لطفاً قیمت معتبر وارد کنید.');
+                    priceInput.focus();
+                    return;
+                }
+                if (d !== null && d >= p) {
+                    showAlert('قیمت با تخفیف باید کمتر از قیمت اصلی محصول باشد.');
+                    discountInput.focus();
+                    return;
+                }
             }
         }
 
@@ -843,6 +1071,26 @@
     document.querySelectorAll('.dp-wz-step-btn').forEach(btn => {
         btn.addEventListener('click', () => window.goStep(parseInt(btn.dataset.step, 10)));
     });
+
+    window.setPricingMode = function (mode, card) {
+        document.getElementById('pricingModeInput').value = mode;
+        document.querySelectorAll('.dp-mode-card').forEach(c => c.classList.remove('active'));
+        if (card) card.classList.add('active');
+        document.getElementById('simplePricingBox').style.display = mode === 'simple' ? 'block' : 'none';
+        document.getElementById('variantsPricingBox').style.display = mode === 'variants' ? 'block' : 'none';
+        if (mode === 'variants' && document.querySelectorAll('#variantRowsContainer .dp-var-row').length === 0) {
+            window.addVariantRow();
+        }
+        updatePreview();
+    };
+
+    window.addVariantRow = function () {
+        const tpl = document.getElementById('dpVariantRowTpl');
+        const container = document.getElementById('variantRowsContainer');
+        const clone = tpl.content.cloneNode(true);
+        container.appendChild(clone);
+        updatePreview();
+    };
 
     window.setPrepDays = function (days) {
         if (prepInput) prepInput.value = days;

@@ -113,6 +113,15 @@ class OrderItem(models.Model):
         related_name='order_items',
         verbose_name='محصول',
     )
+    variant = models.ForeignKey(
+        'catalog.ProductVariant',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='order_items',
+        verbose_name='تنوع (رنگ/سایز/ویژگی)',
+    )
+    variant_title = models.CharField(max_length=220, blank=True, verbose_name='مشخصات تنوع در زمان خرید')
     # فقط داخلی — در سمت خریدار هرگز نمایش داده نمی‌شود
     workshop = models.ForeignKey(
         'accounts.WorkshopProfile',

@@ -4,7 +4,7 @@ from django.db.models import Count
 from django.shortcuts import get_object_or_404, redirect, render
 from accounts.decorators import panel_access_required, panel_permission_required
 from accounts.models import User, WorkshopProfile
-from catalog.models import Category, Product, ProductImage
+from catalog.models import Category, Color, Product, ProductImage, ProductVariant, Size
 from orders.models import CustomOrder, Order
 from telegram_bot.services import (
     notify_buyer_custom_order_status,
@@ -122,6 +122,103 @@ def _save_product_gallery(request, product):
             )
 
 
+def _to_nonneg_int(val, default=0):
+    try:
+        cleaned = ''.join(c for c in str(val or '') if c.isdigit())
+        return int(cleaned) if cleaned else default
+    except (ValueError, TypeError):
+        return default
+
+
+def _save_product_variants(request, product):
+    """ذخیره تنوع‌های محصول (رنگ، سایز و ویژگی دلخواه) با قیمت و موجودی مجزا."""
+    pricing_mode = request.POST.get('pricing_mode', 'simple')
+    if pricing_mode != 'variants':
+        # در حالت ساده اگر تنوعی از قبل بوده غیرفعال می‌شود تا از قیمت و موجودی پایه استفاده شود
+        product.variants.update(is_active=False)
+        return
+
+    var_ids = request.POST.getlist('var_id')
+    var_colors = request.POST.getlist('var_color')
+    var_new_color_names = request.POST.getlist('var_new_color_name')
+    var_new_color_hexes = request.POST.getlist('var_new_color_hex')
+    var_sizes = request.POST.getlist('var_size')
+    var_new_size_names = request.POST.getlist('var_new_size_name')
+    var_labels = request.POST.getlist('var_label')
+    var_skus = request.POST.getlist('var_sku')
+    var_prices = request.POST.getlist('var_price')
+    var_discounts = request.POST.getlist('var_discount')
+    var_stocks = request.POST.getlist('var_stock')
+
+    row_count = max(
+        len(var_prices), len(var_labels), len(var_colors),
+        len(var_sizes), len(var_stocks), len(var_new_color_names), len(var_new_size_names),
+    )
+
+    kept_ids = []
+    order_idx = 0
+    for i in range(row_count):
+        price = _to_nonneg_int(var_prices[i] if i < len(var_prices) else 0, 0)
+        disc_raw = (var_discounts[i] if i < len(var_discounts) else '').strip()
+        discount_price = _to_nonneg_int(disc_raw, 0) if disc_raw else None
+        if discount_price is not None and (discount_price <= 0 or discount_price >= price):
+            discount_price = None
+        stock = _to_nonneg_int(var_stocks[i] if i < len(var_stocks) else 0, 0)
+        label = (var_labels[i] if i < len(var_labels) else '').strip()
+        sku = (var_skus[i] if i < len(var_skus) else '').strip()
+
+        # رنگ (موجود یا جدید)
+        color_obj = None
+        new_cname = (var_new_color_names[i] if i < len(var_new_color_names) else '').strip()
+        if new_cname:
+            hex_val = (var_new_color_hexes[i] if i < len(var_new_color_hexes) else '#4f46e5').strip() or '#4f46e5'
+            if not hex_val.startswith('#') or len(hex_val) != 7:
+                hex_val = '#4f46e5'
+            color_obj, _ = Color.objects.get_or_create(
+                name=new_cname,
+                defaults={'hex_code': hex_val, 'is_active': True},
+            )
+        else:
+            cid = (var_colors[i] if i < len(var_colors) else '').strip()
+            if cid.isdigit():
+                color_obj = Color.objects.filter(pk=int(cid)).first()
+
+        # سایز (موجود یا جدید)
+        size_obj = None
+        new_sname = (var_new_size_names[i] if i < len(var_new_size_names) else '').strip()
+        if new_sname:
+            size_obj, _ = Size.objects.get_or_create(name=new_sname, defaults={'is_active': True})
+        else:
+            sid = (var_sizes[i] if i < len(var_sizes) else '').strip()
+            if sid.isdigit():
+                size_obj = Size.objects.filter(pk=int(sid)).first()
+
+        if not (color_obj or size_obj or label or price > 0):
+            continue
+
+        vid = (var_ids[i] if i < len(var_ids) else '').strip()
+        v_obj = ProductVariant.objects.filter(pk=int(vid), product=product).first() if vid.isdigit() else None
+        if not v_obj:
+            v_obj = ProductVariant(product=product)
+        v_obj.color = color_obj
+        v_obj.size = size_obj
+        v_obj.label = label
+        v_obj.sku = sku
+        v_obj.price = price
+        v_obj.discount_price = discount_price
+        v_obj.stock = stock
+        v_obj.is_default = (order_idx == 0)
+        v_obj.is_active = True
+        v_obj.order = order_idx
+        v_obj.save()
+        kept_ids.append(v_obj.pk)
+        order_idx += 1
+
+    if kept_ids:
+        product.variants.exclude(pk__in=kept_ids).delete()
+        product.sync_from_variants()
+
+
 @panel_permission_required('can_manage_products')
 def product_create_view(request):
     user = request.user
@@ -132,7 +229,9 @@ def product_create_view(request):
             if not user.is_admin_role and not user.can_manage_workshops:
                 product.workshop = _get_user_workshop(user)
             product.save()
+            form.save_m2m()
             _save_product_gallery(request, product)
+            _save_product_variants(request, product)
         messages.success(request, f'محصول «{product.title}» با موفقیت ثبت شد.')
         return redirect('panel:product_list')
     return render(request, 'panel/product_form.html', {
@@ -141,13 +240,16 @@ def product_create_view(request):
         'is_edit': False,
         'can_pick_workshop': user.is_admin_role or user.can_manage_workshops,
         'gallery_items': [],
+        'colors': Color.objects.filter(is_active=True).order_by('order', 'name'),
+        'sizes': Size.objects.filter(is_active=True).order_by('order', 'name'),
+        'existing_variants': [],
     })
 
 
 @panel_permission_required('can_manage_products')
 def product_edit_view(request, pk):
     user = request.user
-    qs = Product.objects.prefetch_related('gallery').all()
+    qs = Product.objects.prefetch_related('gallery', 'variants__color', 'variants__size').all()
     if not user.is_admin_role and not user.can_manage_workshops:
         qs = qs.filter(workshop=_get_user_workshop(user))
     product = get_object_or_404(qs, pk=pk)
@@ -158,7 +260,9 @@ def product_edit_view(request, pk):
             if not user.is_admin_role and not user.can_manage_workshops:
                 updated.workshop = _get_user_workshop(user)
             updated.save()
+            form.save_m2m()
             _save_product_gallery(request, updated)
+            _save_product_variants(request, updated)
         messages.success(request, f'محصول «{updated.title}» به‌روزرسانی شد.')
         return redirect('panel:product_list')
     return render(request, 'panel/product_form.html', {
@@ -167,6 +271,9 @@ def product_edit_view(request, pk):
         'is_edit': True,
         'can_pick_workshop': user.is_admin_role or user.can_manage_workshops,
         'gallery_items': list(product.gallery.all()),
+        'colors': Color.objects.filter(is_active=True).order_by('order', 'name'),
+        'sizes': Size.objects.filter(is_active=True).order_by('order', 'name'),
+        'existing_variants': list(product.active_variants),
     })
 
 

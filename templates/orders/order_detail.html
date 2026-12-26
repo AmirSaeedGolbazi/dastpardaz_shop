@@ -66,7 +66,12 @@
             <tbody>
                 {% for item in order.items.all %}
                 <tr>
-                    <td>{{ item.product_title }}</td>
+                    <td>
+                        {{ item.product_title }}
+                        {% if item.variant_title %}
+                            <div style="font-size:0.78rem;color:var(--primary-dark);">{{ item.variant_title }}</div>
+                        {% endif %}
+                    </td>
                     <td>{{ item.unit_price|toman }} تومان</td>
                     <td>{{ item.quantity }}</td>
                     <td><strong>{{ item.line_total|toman }} تومان</strong></td>

@@ -29,17 +29,24 @@ class PanelCategoryForm(forms.ModelForm):
 
 
 class PanelProductForm(forms.ModelForm):
+    extra_categories = forms.ModelMultipleChoiceField(
+        queryset=Category.objects.filter(is_active=True),
+        required=False,
+        label='دسته‌بندی‌های تکمیلی (اختیاری — برای نمایش در چند دسته)',
+        widget=forms.CheckboxSelectMultiple(),
+    )
+
     class Meta:
         model = Product
         fields = (
-            'title', 'category', 'workshop', 'sku', 'short_description',
+            'title', 'category', 'extra_categories', 'workshop', 'sku', 'short_description',
             'description', 'material', 'dimensions', 'preparation_days',
             'price', 'discount_price', 'stock', 'main_image',
             'is_featured', 'is_active',
         )
         labels = {
             'title': 'نام محصول',
-            'category': 'دسته‌بندی',
+            'category': 'دسته‌بندی اصلی',
             'workshop': 'کارگاه سازنده (فقط داخلی — خریدار نمی‌بیند)',
             'sku': 'کد محصول',
             'short_description': 'توضیح کوتاه',

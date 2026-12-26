@@ -25,13 +25,22 @@
                         <a href="{{ item.product.get_absolute_url }}" style="font-weight:700;text-decoration:none;">
                             {{ item.product.title }}
                         </a>
+                        {% if item.variant_title %}
+                            <div style="font-size:0.8rem;color:var(--primary-dark);margin-top:0.15rem;">
+                                {% if item.variant.color %}
+                                    <span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:{{ item.variant.color.hex_code }};border:1px solid rgba(0,0,0,0.2);vertical-align:middle;margin-left:3px;"></span>
+                                {% endif %}
+                                {{ item.variant_title }}
+                            </div>
+                        {% endif %}
                     </td>
                     <td>{{ item.unit_price|toman }} تومان</td>
                     <td>
                         <form method="post" action="{% url 'orders:cart_add' item.product.id %}" style="display:flex;gap:0.4rem;align-items:center;">
                             {% csrf_token %}
                             <input type="hidden" name="override" value="1">
-                            <input type="number" name="quantity" value="{{ item.quantity }}" min="1" max="{{ item.product.stock }}" class="form-input" style="width:72px;padding:0.35rem;text-align:center;" dir="ltr">
+                            {% if item.variant %}<input type="hidden" name="variant_id" value="{{ item.variant.id }}">{% endif %}
+                            <input type="number" name="quantity" value="{{ item.quantity }}" min="1" max="{{ item.max_stock }}" class="form-input" style="width:72px;padding:0.35rem;text-align:center;" dir="ltr">
                             <button type="submit" class="btn btn-outline btn-sm">بروز</button>
                         </form>
                     </td>
@@ -39,6 +48,7 @@
                     <td>
                         <form method="post" action="{% url 'orders:cart_remove' item.product.id %}">
                             {% csrf_token %}
+                            <input type="hidden" name="cart_key" value="{{ item.key }}">
                             <button type="submit" class="btn btn-danger btn-sm">حذف</button>
                         </form>
                     </td>

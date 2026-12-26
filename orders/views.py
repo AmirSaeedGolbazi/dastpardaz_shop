@@ -7,7 +7,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 from accounts.forms import AddressForm
 from accounts.models import Address
-from catalog.models import Product
+from catalog.models import Product, ProductVariant
 from .ai_services import analyze_custom_order_image
 from .cart import Cart
 from .forms import CheckoutBuyerProfileForm, CustomOrderForm, OrderCancelForm
@@ -22,17 +22,31 @@ def cart_detail_view(request):
 @require_POST
 def cart_add_view(request, product_id):
     product = get_object_or_404(Product, id=product_id, is_active=True)
-    if product.stock <= 0:
-        messages.error(request, 'متأسفانه این محصول ناموجود است.')
-        return redirect(product.get_absolute_url())
+    variant_id = (request.POST.get('variant_id') or '').strip()
+    variant = None
+
+    if product.has_variants:
+        if variant_id.isdigit():
+            variant = product.variants.filter(id=int(variant_id), is_active=True).first()
+        if not variant:
+            variant = product.active_variants.first()
+        if not variant or variant.stock <= 0:
+            messages.error(request, 'متأسفانه این مدل/تنوع در حال حاضر ناموجود است.')
+            return redirect(product.get_absolute_url())
+    else:
+        if product.stock <= 0:
+            messages.error(request, 'متأسفانه این محصول ناموجود است.')
+            return redirect(product.get_absolute_url())
+
     try:
         quantity = max(1, int(request.POST.get('quantity', 1)))
     except ValueError:
         quantity = 1
     override = request.POST.get('override') == '1'
     cart = Cart(request)
-    cart.add(product=product, quantity=quantity, override_quantity=override)
-    messages.success(request, f'«{product.title}» به سبد خرید اضافه شد.')
+    cart.add(product=product, variant=variant, quantity=quantity, override_quantity=override)
+    label = f'«{product.title} — {variant.display_name}»' if variant else f'«{product.title}»'
+    messages.success(request, f'{label} به سبد خرید اضافه شد.')
     next_url = request.POST.get('next')
     if next_url:
         return redirect(next_url)
@@ -42,7 +56,12 @@ def cart_add_view(request, product_id):
 @require_POST
 def cart_remove_view(request, product_id):
     cart = Cart(request)
-    cart.remove(product_id)
+    cart_key = (request.POST.get('cart_key') or '').strip()
+    variant_id = (request.POST.get('variant_id') or '').strip()
+    if cart_key:
+        cart.remove_by_key(cart_key)
+    else:
+        cart.remove(product_id, int(variant_id) if variant_id.isdigit() else None)
     messages.info(request, 'محصول از سبد خرید حذف شد.')
     return redirect('orders:cart')
 
@@ -137,19 +156,36 @@ def checkout_view(request):
 
                 for item in items:
                     product = Product.objects.select_for_update().get(pk=item['product'].pk)
-                    qty = min(item['quantity'], product.stock)
-                    if qty <= 0:
-                        continue
+                    variant = None
+                    if item.get('variant'):
+                        variant = ProductVariant.objects.select_for_update().get(pk=item['variant'].pk)
+                        qty = min(item['quantity'], variant.stock)
+                        if qty <= 0:
+                            continue
+                        unit_price = variant.final_price
+                        variant_title = variant.display_name
+                        variant.stock = max(0, variant.stock - qty)
+                        variant.save(update_fields=['stock'])
+                        product.sync_from_variants()
+                    else:
+                        qty = min(item['quantity'], product.stock)
+                        if qty <= 0:
+                            continue
+                        unit_price = product.final_price
+                        variant_title = ''
+                        product.stock = max(0, product.stock - qty)
+                        product.save(update_fields=['stock'])
+
                     OrderItem.objects.create(
                         order=order,
                         product=product,
+                        variant=variant,
+                        variant_title=variant_title,
                         workshop=product.workshop,  # داخلی — خریدار نمی‌بیند
                         product_title=product.title,
-                        unit_price=product.final_price,
+                        unit_price=unit_price,
                         quantity=qty,
                     )
-                    product.stock = max(0, product.stock - qty)
-                    product.save(update_fields=['stock'])
 
                 cart.clear()
 
@@ -222,9 +258,15 @@ def order_cancel_view(request, order_code):
                 order.refund_status = RefundStatus.PENDING
             order.save(update_fields=['status', 'cancelled_at', 'cancel_reason', 'refund_sheba', 'refund_status'])
 
-            # بازگرداندن موجودی محصولات
-            for item in order.items.select_related('product').all():
-                if item.product_id:
+            # بازگرداندن موجودی محصولات و تنوع‌ها
+            for item in order.items.select_related('product', 'variant').all():
+                if item.variant_id:
+                    variant = ProductVariant.objects.select_for_update().get(pk=item.variant_id)
+                    variant.stock += item.quantity
+                    variant.save(update_fields=['stock'])
+                    if item.product_id:
+                        item.product.sync_from_variants()
+                elif item.product_id:
                     product = Product.objects.select_for_update().get(pk=item.product_id)
                     product.stock += item.quantity
                     product.save(update_fields=['stock'])
