@@ -26,4 +26,6 @@ urlpatterns = [
     path('users/', views.user_list_view, name='user_list'),
     path('users/new/', views.user_create_view, name='user_create'),
     path('users/<int:pk>/edit/', views.user_edit_view, name='user_edit'),
+
+    path('telegram/', views.telegram_settings_view, name='telegram_settings'),
 ]

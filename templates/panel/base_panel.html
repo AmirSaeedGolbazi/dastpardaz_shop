@@ -26,6 +26,7 @@
             {% if user.is_admin_role or user.can_manage_users %}
                 <a href="{% url 'panel:user_list' %}" class="{% if 'user' in request.resolver_match.url_name %}active{% endif %}">👥 کاربران و دسترسی‌ها</a>
             {% endif %}
+            <a href="{% url 'panel:telegram_settings' %}" class="{% if request.resolver_match.url_name == 'telegram_settings' %}active{% endif %}">📱 اتصال تلگرام من</a>
             <a href="{% url 'catalog:home' %}" style="margin-top:0.75rem;border-top:1px solid rgba(255,255,255,0.12);padding-top:0.8rem;">↩️ مشاهده فروشگاه</a>
         </nav>
     </aside>

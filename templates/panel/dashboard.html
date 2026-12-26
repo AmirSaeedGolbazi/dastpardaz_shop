@@ -4,12 +4,30 @@
 {% block title %}داشبورد مدیریت | دست پرداز شاپ{% endblock %}
 
 {% block panel_content %}
-<div class="card" style="margin-bottom:1.3rem;">
-    <h1 style="font-size:1.45rem;">خوش آمدید، {{ user.get_full_name|default:user.username }}</h1>
-    <p style="color:var(--text-muted);font-size:0.92rem;">
-        سطح دسترسی: <strong>{{ user.get_role_display }}</strong>
-        {% if workshop %} — کارگاه: <strong>{{ workshop.name }}</strong> (نام کارگاه به خریداران نمایش داده نمی‌شود){% endif %}
-    </p>
+<div class="card" style="margin-bottom:1.3rem;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;">
+    <div>
+        <h1 style="font-size:1.45rem;">خوش آمدید، {{ user.get_full_name|default:user.username }}</h1>
+        <p style="color:var(--text-muted);font-size:0.92rem;">
+            سطح دسترسی: <strong>{{ user.get_role_display }}</strong>
+            {% if workshop %} — کارگاه: <strong>{{ workshop.name }}</strong> (نام کارگاه به خریداران نمایش داده نمی‌شود){% endif %}
+        </p>
+        <p style="color:var(--text-muted);font-size:0.88rem;margin-top:0.25rem;">
+            تلگرام:
+            {% if tg_account and tg_account.is_active %}
+                <span class="badge badge-approved">متصل شده ({{ user.phone }})</span>
+            {% else %}
+                <span class="badge badge-pending">متصل نیست</span>
+            {% endif %}
+        </p>
+    </div>
+    <div style="display:flex;gap:0.6rem;flex-wrap:wrap;align-items:center;">
+        <a href="{% url 'panel:telegram_settings' %}" class="btn btn-outline btn-sm">
+            📱 {% if tg_account and tg_account.is_active %}تنظیمات تلگرام{% else %}ثبت موبایل و اتصال تلگرام{% endif %}
+        </a>
+        {% if telegram_bot_url and not tg_account %}
+            <a href="{{ telegram_bot_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">✈️ ورود به بات</a>
+        {% endif %}
+    </div>
 </div>
 
 <div class="stats-grid">

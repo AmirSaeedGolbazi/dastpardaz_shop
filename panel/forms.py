@@ -231,6 +231,17 @@ class PanelUserCreateForm(forms.ModelForm):
         }
 
 
+    def clean_phone(self):
+        phone = normalize_iran_phone(self.cleaned_data.get('phone', ''))
+        if not phone:
+            return ''
+        if len(phone) != 11 or not phone.startswith('09'):
+            raise forms.ValidationError('شماره موبایل معتبر وارد کنید (مثال: 09123456789).')
+        if User.objects.filter(phone=phone).exists() or User.objects.filter(username=phone).exists():
+            raise forms.ValidationError('این شماره موبایل قبلاً برای کاربر دیگری ثبت شده است.')
+        return phone
+
+
 class PanelUserPermissionForm(forms.ModelForm):
     class Meta:
         model = User
@@ -250,6 +261,42 @@ class PanelUserPermissionForm(forms.ModelForm):
         widgets = {
             'first_name': forms.TextInput(attrs={'class': 'form-input'}),
             'last_name': forms.TextInput(attrs={'class': 'form-input'}),
-            'phone': forms.TextInput(attrs={'class': 'form-input', 'dir': 'ltr'}),
+            'phone': forms.TextInput(attrs={'class': 'form-input', 'dir': 'ltr', 'placeholder': '09123456789'}),
             'role': forms.Select(attrs={'class': 'form-input'}),
         }
+
+    def clean_phone(self):
+        phone = normalize_iran_phone(self.cleaned_data.get('phone', ''))
+        if not phone:
+            return ''
+        if len(phone) != 11 or not phone.startswith('09'):
+            raise forms.ValidationError('شماره موبایل معتبر وارد کنید (مثال: 09123456789).')
+        qs = User.objects.exclude(pk=self.instance.pk)
+        if qs.filter(phone=phone).exists() or qs.filter(username=phone).exists():
+            raise forms.ValidationError('این شماره موبایل قبلاً برای کاربر دیگری ثبت شده است.')
+        return phone
+
+
+class PanelTelegramProfileForm(forms.ModelForm):
+    class Meta:
+        model = User
+        fields = ('first_name', 'last_name', 'phone')
+        labels = {
+            'first_name': 'نام',
+            'last_name': 'نام خانوادگی',
+            'phone': 'شماره موبایل برای اتصال به بات تلگرام',
+        }
+        widgets = {
+            'first_name': forms.TextInput(attrs={'class': 'form-input', 'placeholder': 'نام'}),
+            'last_name': forms.TextInput(attrs={'class': 'form-input', 'placeholder': 'نام خانوادگی'}),
+            'phone': forms.TextInput(attrs={'class': 'form-input', 'dir': 'ltr', 'placeholder': '09123456789'}),
+        }
+
+    def clean_phone(self):
+        phone = normalize_iran_phone(self.cleaned_data.get('phone', ''))
+        if len(phone) != 11 or not phone.startswith('09'):
+            raise forms.ValidationError('شماره موبایل معتبر وارد کنید (مثال: 09123456789).')
+        qs = User.objects.exclude(pk=self.instance.pk)
+        if qs.filter(phone=phone).exists() or qs.filter(username=phone).exists():
+            raise forms.ValidationError('این شماره موبایل قبلاً برای کاربر دیگری ثبت شده است.')
+        return phone

@@ -8,6 +8,12 @@ from django.views.decorators.http import require_POST
 from accounts.forms import AddressForm
 from accounts.models import Address
 from catalog.models import Product, ProductVariant
+from telegram_bot.services import (
+    notify_staff_new_custom_order,
+    notify_staff_new_order,
+    notify_workshop_new_order,
+    run_in_background,
+)
 from .ai_services import analyze_custom_order_image
 from .cart import Cart
 from .forms import CheckoutBuyerProfileForm, CustomOrderForm, OrderCancelForm
@@ -188,6 +194,12 @@ def checkout_view(request):
                     )
 
                 cart.clear()
+                transaction.on_commit(lambda oid=order.pk: run_in_background(
+                    lambda: (
+                        notify_staff_new_order(Order.objects.prefetch_related('items').get(pk=oid)),
+                        notify_workshop_new_order(Order.objects.prefetch_related('items__workshop__user').get(pk=oid)),
+                    )
+                ))
 
             return redirect('orders:payment_success', order_code=order.order_code)
 
@@ -316,6 +328,9 @@ def custom_order_create_view(request):
             if ai_notes:
                 custom_order.ai_notes = ai_notes
         custom_order.save()
+        transaction.on_commit(lambda cid=custom_order.pk: run_in_background(
+            lambda: notify_staff_new_custom_order(CustomOrder.objects.select_related('buyer').get(pk=cid))
+        ))
         messages.success(
             request,
             f'سفارش اختصاصی شما با کد {custom_order.request_code} ثبت شد. پس از بررسی قیمت و زمان ساخت اعلام می‌شود.',

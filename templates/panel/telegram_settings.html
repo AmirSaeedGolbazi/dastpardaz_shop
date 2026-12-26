@@ -1,0 +1,74 @@
+{% extends 'panel/base_panel.html' %}
+
+{% block title %}اتصال بات تلگرام و پروفایل | پنل دست پرداز شاپ{% endblock %}
+
+{% block panel_content %}
+<div class="card" style="margin-bottom:1.3rem;">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;">
+        <div>
+            <h1 style="font-size:1.35rem;">📱 اتصال حساب مدیریتی به بات تلگرام</h1>
+            <p style="color:var(--text-muted);font-size:0.9rem;margin-top:0.25rem;">
+                با ثبت شماره موبایل در این صفحه و زدن <code>/start</code> در بات تلگرام، منوی اختصاصی متناسب با دسترسی شما در تلگرام فعال می‌شود و اعلان‌های فوری را دریافت می‌کنید.
+            </p>
+        </div>
+        {% if tg_account and tg_account.is_active %}
+            <span class="badge badge-approved" style="font-size:0.9rem;padding:0.45rem 0.9rem;">
+                ✅ متصل به تلگرام{% if tg_account.telegram_username %} (@{{ tg_account.telegram_username }}){% endif %}
+            </span>
+        {% else %}
+            <span class="badge badge-pending" style="font-size:0.9rem;padding:0.45rem 0.9rem;">متصل نیست</span>
+        {% endif %}
+    </div>
+</div>
+
+<div class="detail-grid" style="align-items:start;">
+    <div class="card">
+        <h2 style="font-size:1.15rem;margin-bottom:1rem;">شماره موبایل و مشخصات شما</h2>
+        <form method="post">
+            {% csrf_token %}
+            {% for field in form %}
+                <div class="form-group">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% for err in field.errors %}<div class="form-error">{{ err }}</div>{% endfor %}
+                </div>
+            {% endfor %}
+            <button type="submit" class="btn btn-primary" style="width:100%;">ذخیره شماره موبایل</button>
+        </form>
+    </div>
+
+    <div class="card">
+        <h2 style="font-size:1.15rem;margin-bottom:0.85rem;">راهنمای اتصال و امکانات نقش شما در بات</h2>
+        <ol style="margin:0 1.2rem 1rem 0;line-height:2;font-size:0.92rem;color:var(--text-body);">
+            <li>شماره موبایل تلگرام خود را در فرم روبه‌رو ثبت و ذخیره کنید.</li>
+            <li>وارد بات تلگرام شوید و دستور <code>/start</code> را بزنید.</li>
+            <li>دکمه <strong>«📱 ارسال شماره موبایل من»</strong> را بزنید تا حساب شما خودکار متصل شود.</li>
+        </ol>
+
+        {% if telegram_bot_url %}
+            <a href="{{ telegram_bot_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-accent" style="width:100%;text-align:center;margin-bottom:1.1rem;">
+                ✈️ باز کردن بات تلگرام{% if telegram_bot_username %} (@{{ telegram_bot_username }}){% endif %}
+            </a>
+        {% endif %}
+
+        <div style="background:var(--surface-muted);border-radius:var(--radius-md);padding:0.9rem 1rem;font-size:0.88rem;line-height:1.9;">
+            <strong>امکاناتی که در بات برای شما فعال می‌شود:</strong>
+            <ul style="margin:0.4rem 1.2rem 0 0;">
+                {% if user.is_admin_role %}
+                    <li>📊 مشاهده آمار زنده کل فروشگاه (فروش، سفارش‌ها، کاربران، کارگاه‌ها)</li>
+                {% endif %}
+                {% if user.is_admin_role or user.can_manage_orders %}
+                    <li>📋 دریافت اعلان فوری سفارش جدید + تأیید مستقیم سفارش منتظر تایید از داخل تلگرام</li>
+                {% endif %}
+                {% if user.is_admin_role or user.can_manage_custom_orders %}
+                    <li>🎨 مشاهده سفارش‌های اختصاصی منتظر بررسی و دریافت اعلان فوری</li>
+                {% endif %}
+                {% if workshop %}
+                    <li>🏭 دریافت اعلان فوری سفارش محصول کارگاه «{{ workshop.name }}» و مشاهده لیست سفارش‌های کارگاه</li>
+                {% endif %}
+                <li>📦 پیگیری سفارش‌های شخصی خودتان مثل همه خریداران</li>
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}

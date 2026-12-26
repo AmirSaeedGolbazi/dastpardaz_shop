@@ -9,6 +9,7 @@ from orders.models import CustomOrder, Order
 from telegram_bot.services import (
     notify_buyer_custom_order_status,
     notify_buyer_order_status,
+    notify_workshop_assigned_custom_order,
     run_in_background,
 )
 from .forms import (
@@ -16,6 +17,7 @@ from .forms import (
     PanelCustomOrderUpdateForm,
     PanelOrderUpdateForm,
     PanelProductForm,
+    PanelTelegramProfileForm,
     PanelUserCreateForm,
     PanelUserPermissionForm,
     PanelWorkshopCreateForm,
@@ -49,11 +51,35 @@ def dashboard_view(request):
     }
     recent_orders = Order.objects.all()[:6] if user.has_perm_flag('can_manage_orders') else []
     recent_custom = CustomOrder.objects.all()[:6] if user.has_perm_flag('can_manage_custom_orders') else []
+    tg_account = getattr(user, 'telegram_account', None)
     return render(request, 'panel/dashboard.html', {
         'stats': stats,
         'recent_orders': recent_orders,
         'recent_custom': recent_custom,
         'workshop': workshop,
+        'tg_account': tg_account,
+    })
+
+
+@panel_access_required
+def telegram_settings_view(request):
+    user = request.user
+    old_phone = user.phone
+    tg_account = getattr(user, 'telegram_account', None)
+    form = PanelTelegramProfileForm(request.POST or None, instance=user)
+    if request.method == 'POST' and form.is_valid():
+        updated_user = form.save()
+        if old_phone and updated_user.phone != old_phone and tg_account:
+            tg_account.is_active = False
+            tg_account.save(update_fields=['is_active'])
+            messages.info(request, 'شماره موبایل تغییر کرد؛ لطفاً دوباره در بات تلگرام /start را بزنید.')
+        else:
+            messages.success(request, 'شماره موبایل ذخیره شد. حالا می‌توانید در بات تلگرام /start بزنید و متصل شوید.')
+        return redirect('panel:telegram_settings')
+    return render(request, 'panel/telegram_settings.html', {
+        'form': form,
+        'tg_account': tg_account,
+        'workshop': _get_user_workshop(user),
     })
 
 
@@ -368,6 +394,7 @@ def custom_order_detail_view(request, pk):
     old_status = custom_order.status
     old_price = custom_order.quoted_price
     old_resp = custom_order.admin_response
+    old_workshop_id = custom_order.assigned_workshop_id
     form = PanelCustomOrderUpdateForm(request.POST or None, instance=custom_order)
     if request.method == 'POST' and form.is_valid():
         updated = form.save()
@@ -379,6 +406,12 @@ def custom_order_detail_view(request, pk):
         ):
             transaction.on_commit(lambda cid=updated.pk: run_in_background(
                 lambda: notify_buyer_custom_order_status(CustomOrder.objects.select_related('buyer').get(pk=cid))
+            ))
+        if updated.assigned_workshop_id and updated.assigned_workshop_id != old_workshop_id:
+            transaction.on_commit(lambda cid=updated.pk: run_in_background(
+                lambda: notify_workshop_assigned_custom_order(
+                    CustomOrder.objects.select_related('assigned_workshop__user').get(pk=cid)
+                )
             ))
         messages.success(request, 'تغییرات سفارش اختصاصی ذخیره شد و نتیجه به خریدار اطلاع‌رسانی می‌شود.')
         return redirect('panel:custom_order_detail', pk=custom_order.pk)
