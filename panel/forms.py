@@ -55,18 +55,18 @@ class PanelProductForm(forms.ModelForm):
             'is_active': 'فعال و قابل فروش',
         }
         widgets = {
-            'title': forms.TextInput(attrs={'class': 'form-input'}),
+            'title': forms.TextInput(attrs={'class': 'form-input', 'placeholder': 'مثلاً: گلدان سفالی لعاب فیروزه‌ای دست‌ساز'}),
             'category': forms.Select(attrs={'class': 'form-input'}),
             'workshop': forms.Select(attrs={'class': 'form-input'}),
-            'sku': forms.TextInput(attrs={'class': 'form-input', 'dir': 'ltr'}),
-            'short_description': forms.TextInput(attrs={'class': 'form-input'}),
-            'description': forms.Textarea(attrs={'class': 'form-input', 'rows': 4}),
-            'material': forms.TextInput(attrs={'class': 'form-input'}),
-            'dimensions': forms.TextInput(attrs={'class': 'form-input'}),
-            'preparation_days': forms.NumberInput(attrs={'class': 'form-input', 'dir': 'ltr'}),
-            'price': forms.NumberInput(attrs={'class': 'form-input', 'dir': 'ltr'}),
-            'discount_price': forms.NumberInput(attrs={'class': 'form-input', 'dir': 'ltr'}),
-            'stock': forms.NumberInput(attrs={'class': 'form-input', 'dir': 'ltr'}),
+            'sku': forms.TextInput(attrs={'class': 'form-input', 'dir': 'ltr', 'placeholder': 'مثلاً: DP-1001 (اختیاری)'}),
+            'short_description': forms.TextInput(attrs={'class': 'form-input', 'placeholder': 'یک جمله جذاب برای معرفی کوتاه محصول', 'maxlength': '300'}),
+            'description': forms.Textarea(attrs={'class': 'form-input', 'rows': 4, 'placeholder': 'داستان ساخت، کاربرد، نکات نگهداری و جزئیات کامل اثر...'}),
+            'material': forms.TextInput(attrs={'class': 'form-input', 'placeholder': 'مثلاً: چوب گردو، سفال لعاب‌دار، چرم طبیعی'}),
+            'dimensions': forms.TextInput(attrs={'class': 'form-input', 'placeholder': 'مثلاً: ۲۰ × ۱۲ سانتی‌متر'}),
+            'preparation_days': forms.NumberInput(attrs={'class': 'form-input', 'dir': 'ltr', 'min': '0'}),
+            'price': forms.NumberInput(attrs={'class': 'form-input', 'dir': 'ltr', 'min': '0', 'placeholder': 'مثلاً: 450000'}),
+            'discount_price': forms.NumberInput(attrs={'class': 'form-input', 'dir': 'ltr', 'min': '0', 'placeholder': 'در صورت نداشتن تخفیف خالی بگذارید'}),
+            'stock': forms.NumberInput(attrs={'class': 'form-input', 'dir': 'ltr', 'min': '0'}),
         }
 
     def __init__(self, *args, user=None, **kwargs):
@@ -76,6 +76,14 @@ class PanelProductForm(forms.ModelForm):
         if user and not user.is_admin_role and not user.can_manage_workshops:
             self.fields.pop('workshop', None)
             self.fields.pop('is_featured', None)
+
+    def clean(self):
+        cleaned = super().clean()
+        price = cleaned.get('price')
+        discount = cleaned.get('discount_price')
+        if discount is not None and price is not None and discount >= price:
+            self.add_error('discount_price', 'قیمت با تخفیف باید کمتر از قیمت اصلی محصول باشد.')
+        return cleaned
 
 
 class PanelOrderUpdateForm(forms.ModelForm):

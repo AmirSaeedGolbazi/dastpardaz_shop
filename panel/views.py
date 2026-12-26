@@ -4,7 +4,7 @@ from django.db.models import Count
 from django.shortcuts import get_object_or_404, redirect, render
 from accounts.decorators import panel_access_required, panel_permission_required
 from accounts.models import User, WorkshopProfile
-from catalog.models import Category, Product
+from catalog.models import Category, Product, ProductImage
 from orders.models import CustomOrder, Order
 from telegram_bot.services import (
     notify_buyer_custom_order_status,
@@ -71,36 +71,103 @@ def product_list_view(request):
     return render(request, 'panel/product_list.html', {'products': products})
 
 
+def _save_product_gallery(request, product):
+    """مدیریت آپلود چندتایی گالری، حذف تصاویر انتخاب‌شده و تغییر تصویر اصلی."""
+    # حذف تصاویر گالری انتخاب‌شده
+    delete_ids = [int(i) for i in request.POST.getlist('delete_gallery_ids') if str(i).isdigit()]
+    if delete_ids:
+        product.gallery.filter(pk__in=delete_ids).delete()
+
+    # حذف تصویر اصلی در صورت تیک خوردن (فقط اگر تصویر جایگزین یا جدیدی هست یا کاربر خواست)
+    if request.POST.get('remove_main_image') == '1' and not request.FILES.get('main_image'):
+        product.main_image = None
+        product.save(update_fields=['main_image'])
+
+    # تبدیل یکی از تصاویر گالری فعلی به تصویر اصلی
+    set_main_id = request.POST.get('set_main_gallery_id', '').strip()
+    if set_main_id.isdigit():
+        chosen = product.gallery.filter(pk=int(set_main_id)).first()
+        if chosen and chosen.image:
+            old_main = product.main_image
+            product.main_image = chosen.image
+            product.save(update_fields=['main_image'])
+            if old_main:
+                chosen.image = old_main
+                chosen.save(update_fields=['image'])
+            else:
+                chosen.delete()
+
+    # آپلود تصاویر جدید گالری
+    new_gallery_files = request.FILES.getlist('gallery_images')
+    main_from_gallery_idx = request.POST.get('main_gallery_index', '').strip()
+    next_order = product.gallery.count()
+    for idx, img_file in enumerate(new_gallery_files):
+        use_as_main = (
+            not product.main_image
+            and not request.FILES.get('main_image')
+            and (
+                (main_from_gallery_idx.isdigit() and int(main_from_gallery_idx) == idx)
+                or (not main_from_gallery_idx and idx == 0)
+            )
+        )
+        if use_as_main:
+            product.main_image = img_file
+            product.save(update_fields=['main_image'])
+        else:
+            ProductImage.objects.create(
+                product=product,
+                image=img_file,
+                alt_text=product.title,
+                order=next_order + idx,
+            )
+
+
 @panel_permission_required('can_manage_products')
 def product_create_view(request):
     user = request.user
     form = PanelProductForm(request.POST or None, request.FILES or None, user=user)
     if request.method == 'POST' and form.is_valid():
-        product = form.save(commit=False)
-        if not user.is_admin_role and not user.can_manage_workshops:
-            product.workshop = _get_user_workshop(user)
-        product.save()
-        messages.success(request, f'محصول «{product.title}» ثبت شد.')
+        with transaction.atomic():
+            product = form.save(commit=False)
+            if not user.is_admin_role and not user.can_manage_workshops:
+                product.workshop = _get_user_workshop(user)
+            product.save()
+            _save_product_gallery(request, product)
+        messages.success(request, f'محصول «{product.title}» با موفقیت ثبت شد.')
         return redirect('panel:product_list')
-    return render(request, 'panel/product_form.html', {'form': form, 'is_edit': False})
+    return render(request, 'panel/product_form.html', {
+        'form': form,
+        'product': None,
+        'is_edit': False,
+        'can_pick_workshop': user.is_admin_role or user.can_manage_workshops,
+        'gallery_items': [],
+    })
 
 
 @panel_permission_required('can_manage_products')
 def product_edit_view(request, pk):
     user = request.user
-    qs = Product.objects.all()
+    qs = Product.objects.prefetch_related('gallery').all()
     if not user.is_admin_role and not user.can_manage_workshops:
         qs = qs.filter(workshop=_get_user_workshop(user))
     product = get_object_or_404(qs, pk=pk)
     form = PanelProductForm(request.POST or None, request.FILES or None, instance=product, user=user)
     if request.method == 'POST' and form.is_valid():
-        updated = form.save(commit=False)
-        if not user.is_admin_role and not user.can_manage_workshops:
-            updated.workshop = _get_user_workshop(user)
-        updated.save()
+        with transaction.atomic():
+            updated = form.save(commit=False)
+            if not user.is_admin_role and not user.can_manage_workshops:
+                updated.workshop = _get_user_workshop(user)
+            updated.save()
+            _save_product_gallery(request, updated)
         messages.success(request, f'محصول «{updated.title}» به‌روزرسانی شد.')
         return redirect('panel:product_list')
-    return render(request, 'panel/product_form.html', {'form': form, 'product': product, 'is_edit': True})
+    return render(request, 'panel/product_form.html', {
+        'form': form,
+        'product': product,
+        'is_edit': True,
+        'can_pick_workshop': user.is_admin_role or user.can_manage_workshops,
+        'gallery_items': list(product.gallery.all()),
+    })
 
 
 # ==================== دسته‌بندی‌ها ====================
